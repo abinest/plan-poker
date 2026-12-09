@@ -1,9 +1,17 @@
 import { definePanelPlugin } from "@abinest/plugin-sdk-panel";
+import { SpadeIcon } from "@lucide/vue";
 
-import PlanPokerButton from "./PlanPokerButton.vue";
+import { en, tr } from "./i18n";
+import PokerRoom from "./PokerRoom.vue";
 
 export default definePanelPlugin({
   setup(ctx) {
-    ctx.slots.register("room.header.actions", PlanPokerButton);
+    ctx.i18n.register({ en, tr });
+    ctx.rooms.registerRenderer({
+      type: "poker",
+      label: "room.poker",
+      icon: SpadeIcon,
+      component: PokerRoom,
+    });
   },
 });
