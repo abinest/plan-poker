@@ -14,7 +14,7 @@ export default tseslint.config(
       "dist/**",
       "src/generated/**",
       "prisma.config.ts",
-      "src/**/*.spec.ts",
+      "test/**/*.spec.ts",
       "scripts/**",
     ],
   },

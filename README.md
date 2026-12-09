@@ -1,10 +1,10 @@
 # plan-poker
 
-An abinest plugin. It has:
+An abinest plugin that adds a Planning poker room type. It has:
 
-- a **server entry** (`src/plugin.ts`) with a session-bound `GET /ping` route and a `/plan-poker` slash command that replies in the room as Plan Poker,
-- a **panel entry** (`src/ui.ts`) that adds a button to the room header,
-- **Prisma storage** in the plugin's own Postgres schema `p_plan_poker`: the command records each call.
+- a **server entry** (`src/plugin.ts`) that registers the `poker` room type, so project admins can create Planning poker rooms in a workspace,
+- a **panel entry** (`src/ui.ts`) that names the room type in English and Turkish and renders the room body, which is empty for now,
+- **Prisma storage** in the plugin's own Postgres schema `p_plan_poker`, with no models yet.
 
 New to plugins? Start with the [quickstart](https://abinest.github.io/docs/plugins/quickstart). The [manifest reference](https://abinest.github.io/docs/plugins/manifest) describes each `plugin.json` field.
 
