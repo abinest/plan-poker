@@ -29,4 +29,4 @@
 
 ## 6. Pull request
 
-- [ ] 6.1 Commit the remaining work, push the branch, and open a pull request against `main`, with the title and description; verify the pull request exists
+- [x] 6.1 Commit the remaining work, push the branch, and open a pull request against `main`, with the title and description; verify the pull request exists
