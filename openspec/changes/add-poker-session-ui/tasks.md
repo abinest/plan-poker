@@ -56,4 +56,4 @@
 
 ## 9. Pull request
 
-- [ ] 9.1 Commit the remaining work, push the branch, and open a pull request against `main`, with the title and description in English; verify the pull request exists
+- [x] 9.1 Commit the remaining work, push the branch, and open a pull request against `main`, with the title and description in English; verify the pull request exists
