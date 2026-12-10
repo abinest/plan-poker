@@ -9,4 +9,4 @@ out/
 # local link to the abinest monorepo (see README)
 .pnpmfile.cjs
 
-src/generated
+src/server/generated

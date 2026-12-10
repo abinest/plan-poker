@@ -1,0 +1,264 @@
+# Spec Delta
+
+## Purpose
+
+Lets members of a poker room run voting sessions: open a session with a deck, join it as a voter or observer, and let the moderator manage the items to estimate until the session ends.
+
+## ADDED Requirements
+
+### Requirement: The room lists its sessions
+The poker room body MUST list the room's sessions in two groups, Active and Completed, newest first. An active row MUST show the title, the participants and how many items are estimated out of all items. A completed row MUST show the title, the deck name, the item count, the total of the estimates for a numeric deck, and the date it ended. Selecting a row MUST open that session.
+
+#### Scenario: Active and completed sessions
+- **WHEN** a member opens a poker room that has one open and one completed session
+- **THEN** the open session is listed under Active with its estimated and total item counts, and the completed one under Completed with its item count and end date
+
+#### Scenario: Total for a numeric deck
+- **WHEN** a completed Fibonacci session has items estimated 3, 5 and 8 and one skipped item
+- **THEN** its row shows 4 items and a total of 16
+
+#### Scenario: No total for a non-numeric deck
+- **WHEN** a completed T-shirt session is listed
+- **THEN** its row shows the item count and no total
+
+#### Scenario: Opening a session
+- **WHEN** the member selects a session row
+- **THEN** the body shows that session's screen
+
+### Requirement: An active session shows what is happening
+An active session in the list MUST show its moderator and what is happening in it: the item being voted, with how many voters have voted, or the revealed item, or that it is waiting for the next item, that all items are done, or that it has no items. It MUST NOT show any vote value.
+
+#### Scenario: Vote in progress
+- **WHEN** a session has an item in voting and 3 of 4 voters have voted
+- **THEN** its entry shows the item title, that it is being voted and 3 of 4 voted
+
+#### Scenario: Waiting
+- **WHEN** a session has pending items and no active item
+- **THEN** its entry shows that it is waiting for the next item
+
+### Requirement: A member opens a session with a title and a deck
+A member MUST be able to open a new session from the list by giving a title of 1 to 80 characters and choosing a deck. The member who opens it MUST become its moderator and a voter, and the body MUST show the new session, open and with no items.
+
+#### Scenario: New session
+- **WHEN** a member enters the title "Sprint 42", keeps the Fibonacci deck and confirms
+- **THEN** the body shows the open session "Sprint 42" with no items, the member as moderator and voter, and the session is listed under Active
+
+#### Scenario: Empty title
+- **WHEN** the title is empty or only spaces
+- **THEN** the session cannot be opened and the title field says it is required
+
+#### Scenario: Cancel
+- **WHEN** the member cancels the form
+- **THEN** no session is added and the list is shown
+
+### Requirement: The deck is chosen from presets or made custom
+The new session form MUST offer the decks Fibonacci (0, 1, 2, 3, 5, 8, 13, 21), T-shirt (XS, S, M, L, XL) and Custom, with Fibonacci selected. It MUST offer a "?" card and a coffee card as two options, both on by default, that apply to every deck.
+
+#### Scenario: T-shirt with no coffee card
+- **WHEN** the member chooses T-shirt and turns off the coffee card
+- **THEN** the session's deck is XS, S, M, L, XL and "?"
+
+#### Scenario: Defaults
+- **WHEN** the form opens
+- **THEN** Fibonacci is selected and both the "?" and coffee cards are on
+
+### Requirement: A custom deck is validated
+A custom deck MUST hold 2 to 20 card values, entered one by one. Each value MUST be 1 to 4 characters after trimming spaces, MUST be unique in the deck, and MUST NOT be "?". The session MUST NOT open while the custom deck breaks one of these rules, and the form MUST say which rule.
+
+#### Scenario: Valid custom deck
+- **WHEN** the member enters the custom cards 1, 2, 4, 8 and 16
+- **THEN** the session can be opened with those cards in the entered order
+
+#### Scenario: Too few cards
+- **WHEN** the custom deck holds a single card
+- **THEN** the session cannot be opened and the form says at least 2 cards are needed
+
+#### Scenario: Duplicate or too long value
+- **WHEN** the member enters a value that is already in the deck or longer than 4 characters
+- **THEN** the value is not added and the form says why
+
+### Requirement: The deck is fixed once the session opens
+The deck of a session MUST NOT change after the session opens.
+
+#### Scenario: No deck control in the session
+- **WHEN** the moderator views an open session
+- **THEN** there is no control to change the deck
+
+### Requirement: The session screen is one column
+The session screen MUST show a header with a back link to the list and the session title, and below it one column: the active item with its table and voting first, then the items. Following the back link MUST show the list again. Starting a vote from the item list MUST bring the table into view.
+
+#### Scenario: Layout
+- **WHEN** a member opens a session
+- **THEN** the table and voting are above the items
+
+#### Scenario: Back to the list
+- **WHEN** the member follows the back link
+- **THEN** the session list is shown
+
+#### Scenario: Start a vote far down the list
+- **WHEN** the moderator starts a vote while the table is scrolled out of view
+- **THEN** the table is brought into view and has focus
+
+### Requirement: A session is open until the moderator ends it
+A session MUST be open from creation until the moderator ends it. Ending MUST ask for confirmation. An ended session MUST be completed: listed under Completed, read-only for everyone, with no join, role, item or voting controls. An item being voted when the session ends MUST return to the state it had before that vote.
+
+#### Scenario: Moderator ends the session
+- **WHEN** the moderator ends an open session and confirms
+- **THEN** the session is completed, its screen shows no controls, and it is listed under Completed
+
+#### Scenario: Ending during a vote
+- **WHEN** the moderator ends the session while a pending item is being voted
+- **THEN** that item is pending again in the completed session
+
+### Requirement: A member joins a session as a voter
+A member who is not in an open session MUST see the session read-only and a Join action. Joining MUST make the member a voter. Joining MUST be possible at any time while the session is open, also while an item is being voted.
+
+#### Scenario: Join during a vote
+- **WHEN** a member who is not in the session joins while an item is being voted
+- **THEN** the member is listed as a voter and can pick a card for that item
+
+#### Scenario: Not joined
+- **WHEN** a member who is not in the session opens it
+- **THEN** the member sees the items, the participants and any revealed distribution, but no cards to pick
+
+### Requirement: A participant can leave a session
+A voter or observer who is not the moderator MUST be able to leave an open session. Leaving MUST remove the member from the participants and MUST remove the member's vote on the item being voted. The moderator MUST NOT be able to leave.
+
+#### Scenario: Voter leaves during a vote
+- **WHEN** a voter who has picked a card leaves the session
+- **THEN** the member is no longer listed and the vote is no longer counted
+
+#### Scenario: Moderator
+- **WHEN** the moderator views the session
+- **THEN** there is no Leave action for the moderator
+
+### Requirement: A participant switches between voter and observer
+A participant, the moderator included, MUST be able to switch between voter and observer at any time while the session is open. An observer MUST NOT pick cards and MUST NOT be counted among the voters. Becoming an observer MUST remove the participant's vote on the item being voted.
+
+#### Scenario: Voter becomes an observer
+- **WHEN** a voter who has picked a card switches to observer during a vote
+- **THEN** the participant is shown as an observer, the vote is removed, and the cards are replaced by a line saying they are observing and a way to become a voter
+
+#### Scenario: Observer becomes a voter
+- **WHEN** an observer switches to voter during a vote
+- **THEN** the participant is shown as a voter and can pick a card
+
+#### Scenario: Moderator observes
+- **WHEN** the moderator switches to observer
+- **THEN** the moderator keeps every moderator control
+
+### Requirement: The moderator sets another participant's role
+The moderator MUST be able to make any voter an observer and any observer a voter. A participant the moderator made an observer MUST be able to switch back to voter on their own.
+
+#### Scenario: Moderator makes a voter an observer
+- **WHEN** the moderator makes a voter who has not voted an observer
+- **THEN** that participant is shown as an observer and no longer counted as a voter
+
+#### Scenario: Switching back
+- **WHEN** a participant the moderator made an observer switches to voter
+- **THEN** the participant is a voter again
+
+### Requirement: The participants sit at a table
+The session screen MUST show the participants in one row behind a table, each with an avatar and a name, and MUST NOT show a separate participant list or a separate place for observers. The moderator MUST be first, even as an observer, then the voters, then the other observers.
+
+#### Scenario: Observers at the table
+- **WHEN** a voter becomes an observer
+- **THEN** the participant stays at the table, after the voters, marked as an observer in the warning color
+
+#### Scenario: Moderator observes
+- **WHEN** the moderator becomes an observer
+- **THEN** the moderator stays first, with both marks and no card
+
+### Requirement: Each place marks who the member is
+The moderator MUST be marked with an icon with a text name for screen readers. Every other observer MUST be marked with an eye icon in the warning color, with a text name for screen readers, in place of a card. Avatars MUST be colored by role: the moderator's in the info color, voters' in the primary color, observers' in the warning color. The current member MUST be marked. The moderator MUST be able to change another participant's role from that participant's place.
+
+#### Scenario: Marks
+- **WHEN** a member views a session with the moderator and an observer
+- **THEN** the moderator has the moderator icon and a blue avatar, and the observer the eye icon in the warning color
+
+### Requirement: The table shows the vote
+During a vote each voter's place MUST show an empty slot until they vote and a face-down card once they have, without the value, and the table MUST show how many voters have voted. After reveal each voter who voted MUST show their card, and the table MUST show the most voted cards and, for a numeric deck, the average.
+
+#### Scenario: Vote progress
+- **WHEN** three of four voters have picked a card
+- **THEN** three places show a face-down card, one shows an empty slot, the table shows 3 of 4 voted, and the observers are not counted
+
+#### Scenario: Cards after reveal
+- **WHEN** the votes are revealed
+- **THEN** each voter who voted shows their card at their place, and a voter who did not is marked as having no vote
+
+#### Scenario: Everyone agrees
+- **WHEN** at least two votes are revealed and all are the same card, other than "?" or coffee
+- **THEN** the table says that everyone picked that card
+
+### Requirement: Only the moderator manages items
+The moderator MUST be able to add, edit and delete items while the session is open. An item MUST have a title of 1 to 120 characters and an optional description of up to 1000 characters. The item being voted MUST NOT be deleted. Other members MUST NOT see item controls.
+
+#### Scenario: Add an item
+- **WHEN** the moderator adds an item titled "Password reset" with a description
+- **THEN** the item is at the end of the list and pending
+
+#### Scenario: Delete the item being voted
+- **WHEN** an item is being voted
+- **THEN** it cannot be deleted
+
+#### Scenario: Voter
+- **WHEN** a voter views the item list
+- **THEN** there are no add, edit or delete controls
+
+### Requirement: The item list shows each item's state
+The item list MUST show each item's title and state: pending, being voted, revealed, estimated with its value, or skipped. It MUST mark the active item and show how many items are estimated out of all items. The description MUST be shown only for the active item, under its title, shortened when long with a way to read it all.
+
+#### Scenario: Mixed states
+- **WHEN** a session has one estimated item (5), one being voted, one skipped and one pending
+- **THEN** the list shows 5, a being-voted mark on the active item, skipped and pending, and 1 of 4 estimated
+
+### Requirement: Only the moderator sees moderator controls
+Picking the item to vote, revealing, voting again, setting the final estimate, skipping, managing items, changing another participant's role and ending the session MUST be available only to the moderator.
+
+#### Scenario: Voter view
+- **WHEN** a voter views an open session during a vote
+- **THEN** the voter sees the cards and the participants but no reveal, skip, item or end controls
+
+### Requirement: An archived room is read-only
+In an archived poker room the list and the sessions MUST be shown, and there MUST be no control to open a session, join, leave, change roles, manage items, vote or end a session.
+
+#### Scenario: Archived room
+- **WHEN** a member opens a session in an archived poker room
+- **THEN** the session is shown with no controls
+
+### Requirement: The room body resets when the room changes
+Switching to another poker room MUST show that room's session list, with nothing from the previous room.
+
+#### Scenario: Switch rooms from a session
+- **WHEN** a member viewing a session switches to another poker room
+- **THEN** the body shows the other room's session list
+
+### Requirement: Session state is demo state kept in the panel
+Until the server stores sessions, session state MUST live only in the member's panel, per room. It MUST NOT be sent to the server or shown to other members, and a page reload MUST reset it. The current member MUST be one fixed demo member. A session the member opens MUST get fake voters, and fake voters MUST vote when voting starts, so a reveal has a distribution.
+
+#### Scenario: Reload
+- **WHEN** the member creates a session and reloads the page
+- **THEN** the room has no sessions again
+
+#### Scenario: Fake voters
+- **WHEN** the moderator starts voting an item in a session with fake voters
+- **THEN** the fake voters are marked as voted
+
+### Requirement: The empty room offers demo sessions
+While session state is demo state, the empty state of a room that is not archived MUST offer to add demo sessions. Adding them MUST list at least one open session moderated by a fake member that the current member has not joined, one open session in which an item is revealed, one open session with 15 participants, one open session waiting for its next item, and one completed session.
+
+#### Scenario: Add demo sessions
+- **WHEN** a member adds demo sessions in an empty poker room
+- **THEN** the list shows an open session moderated by a fake member, an open session with a revealed item, an open session with 15 participants, an open session waiting for its next item, and a completed session
+
+#### Scenario: Archived room
+- **WHEN** a member opens an empty archived poker room
+- **THEN** there is no action to add demo sessions
+
+### Requirement: Session texts are translated
+Every text of the session screens MUST be available in English and Turkish, and a locale without its own text MUST fall back to English.
+
+#### Scenario: Turkish locale
+- **WHEN** the panel locale is `tr`
+- **THEN** the session list, form and session screen show Turkish text

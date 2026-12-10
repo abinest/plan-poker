@@ -8,8 +8,8 @@ import {
   type PluginRoute,
 } from "@abinest/plugin-sdk-server";
 
-import type { PrismaClient } from "../src/generated/prisma/client.js";
-import { createPlanPokerPlugin } from "../src/plugin.ts";
+import type { PrismaClient } from "../src/server/generated/prisma/client.js";
+import { createPlanPokerPlugin } from "../src/server/plugin.ts";
 
 const noopLog = {
   info() {
@@ -49,10 +49,20 @@ async function startPlugin() {
         commands.push(command);
       },
     },
+    users: {
+      get: async () => [],
+      search: async () => [],
+    },
+    projects: {
+      get: async () => null,
+      members: async () => ({ data: [], nextCursor: null, hasMore: false }),
+    },
     rooms: {
       registerType(roomType) {
         roomTypes.push(roomType);
       },
+      get: async () => null,
+      participants: async () => ({ data: [], nextCursor: null, hasMore: false }),
     },
     messages: {
       send(input) {
