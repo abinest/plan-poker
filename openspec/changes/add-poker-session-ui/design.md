@@ -54,7 +54,7 @@ src/
       SessionView.vue         header + two columns
       ItemList.vue            items, states, inline add and edit, moderator item actions
       VotingPanel.vue         active item, waiting, revealed, completed result
-      ParticipantList.vue     voters / observers, voted marks, role actions
+      ParticipantList.vue     one list, moderator on top, observers at the bottom, voted marks, role actions
       CardDeck.vue            card buttons for the current voter
       RevealSummary.vue       distribution, most voted, average, estimate picker
 test/
@@ -188,11 +188,11 @@ In a completed session, an archived room or for other members, the add row and t
 | Empty room | existing `NEmpty` + `SpadeIcon`, `NButton` "New session", text `NButton` "Add demo sessions" |
 | Session list | `NList` with `hoverable`, `clickable`; group headers; `NAvatarGroup` for participants; `NTag` for the deck; `NText depth="3"` for counts and dates (`Intl.DateTimeFormat` with the panel locale) |
 | New session | `NModal preset="card"` + `NForm`; `NInput` (maxlength 80, show-count); `NRadioGroup` for the deck; custom cards as closable `NTag`s with an `NInput` and Add button that keeps focus, checked with `validateCustomCard`; two `NCheckbox` for "?" and coffee; a preview row of the resulting cards |
-| Session header | `NPageHeader` with `@back`, title, subtitle with deck and moderator; `extra` slot: Join / Leave / role switch, and "End session" in an `NPopconfirm` |
+| Session header | `NPageHeader` with title, subtitle with deck and moderator, and a back `NButton` in the `avatar` slot (the built-in `@back` is a `div` that cannot be focused); `extra` slot: Join / Leave / role switch, and "End session" in an `NPopconfirm` that moves focus to Cancel |
 | Two columns | `NGrid responsive="self" cols="1 720:3"`; items `NGi span="1 720:1"`, voting `NGi span="1 720:2"`, so a narrow room body stacks them with items first |
-| Items | `NList` rows: title, `NTag` with the state or estimate, active row highlighted; moderator: per-row `NDropdown` (Vote, Edit, Delete with `NPopconfirm`), inline edit in the row, and the inline add row at the end of the list; footer `n of m estimated` |
+| Items | `NList` rows: title, `NTag` with the state or estimate, active row highlighted; moderator: a visible icon `NButton` with a tooltip to start the vote (not on the active row; a replay icon for an estimated or skipped item), and a per-row `NDropdown` (Edit, Delete; Delete asks inside the row, with focus on Cancel, because a popconfirm on a dropdown option cannot be reached by keyboard), inline edit in the row, and the inline add row at the end of the list; footer `n of m estimated` |
 | Active item | `NCard` with title, state `NTag`, description in `NEllipsis :line-clamp="3" expand-trigger="click"`, "Previous estimate" `NText` during a re-vote |
-| Participants | two labelled groups; `NAvatar round` with initials, name, `(You)`, moderator `NTag`; voted mark with `NIcon` `CheckIcon`; moderator `NDropdown` per row to make voter / observer |
+| Participants | one `NList`, the moderator first (also as an observer), then voters, then observers; `NAvatar round` with initials, name (the current member is "You"); moderator marked with `CrownIcon` and observers with `EyeIcon` and a distinct name color, both from the theme variables, each with an `NTooltip` and `aria-label`; voted mark with `NIcon` `CheckIcon`; moderator `NDropdown` per row to make voter / observer |
 | Cards | `NFlex wrap` of `NButton` per card, `type="primary"` when picked, `aria-pressed`, coffee shown with `CoffeeIcon` and an `aria-label`; observers see `NAlert` with "Become a voter" |
 | Reveal | per card: label, `NProgress type="line"` of the share of votes, count, voter names; `NStatistic` for most voted and average; moderator: `NSelect` of regular cards, "Save estimate", "Vote again", "Skip" |
 | Waiting / completed | `NEmpty` with the waiting or add-item text; completed: `NStatistic` estimated count and total |

@@ -1,16 +1,13 @@
 <script setup lang="ts">
-import { usePluginI18n } from "@abinest/plugin-sdk-panel";
-import { NEmpty, NPageHeader } from "naive-ui";
 import { computed, ref, watch } from "vue";
 
-import { type en } from "../i18n";
 import { provideRoomStore, useRoomStore } from "../store/room-store";
 
 import SessionList from "./SessionList.vue";
+import SessionView from "./SessionView.vue";
 
 const props = defineProps<{ roomId: string; roomType: string; archived: boolean }>();
 
-const i18n = usePluginI18n<typeof en>();
 const store = useRoomStore(() => props.roomId);
 provideRoomStore(store);
 
@@ -39,10 +36,7 @@ function backToList() {
 <template>
   <div class="poker-room">
     <SessionList v-if="!session" :archived="archived" @open="openSession" />
-    <!-- Replaced by SessionView in task 6.1. -->
-    <NPageHeader v-else :title="session.session.title" @back="backToList">
-      <NEmpty :description="i18n.t('sessions.noItems')" />
-    </NPageHeader>
+    <SessionView v-else :data="session" :archived="archived" @back="backToList" />
   </div>
 </template>
 

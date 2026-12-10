@@ -122,11 +122,11 @@ A participant, the moderator included, MUST be able to switch between voter and 
 
 #### Scenario: Voter becomes an observer
 - **WHEN** a voter who has picked a card switches to observer during a vote
-- **THEN** the participant is listed under observers, the vote is removed, and the cards are replaced by a line saying they are observing and a way to become a voter
+- **THEN** the participant is shown as an observer, the vote is removed, and the cards are replaced by a line saying they are observing and a way to become a voter
 
 #### Scenario: Observer becomes a voter
 - **WHEN** an observer switches to voter during a vote
-- **THEN** the participant is listed under voters and can pick a card
+- **THEN** the participant is shown as a voter and can pick a card
 
 #### Scenario: Moderator observes
 - **WHEN** the moderator switches to observer
@@ -137,18 +137,26 @@ The moderator MUST be able to make any voter an observer and any observer a vote
 
 #### Scenario: Moderator makes a voter an observer
 - **WHEN** the moderator makes a voter who has not voted an observer
-- **THEN** that participant is listed under observers and no longer counted as a voter
+- **THEN** that participant is shown as an observer and no longer counted as a voter
 
 #### Scenario: Switching back
 - **WHEN** a participant the moderator made an observer switches to voter
 - **THEN** the participant is a voter again
 
 ### Requirement: The participants are shown by role
-The session screen MUST list the voters and the observers in two groups. It MUST mark the moderator and the current member. During a vote, each voter MUST show whether they have voted, without showing the value.
+The session screen MUST list all participants in one list: the moderator first, even as an observer, then the other voters, then the other observers at the bottom. It MUST mark the moderator and every observer with an icon in a distinct color, each with a text name for screen readers, and MUST mark the current member. During a vote, each voter MUST show whether they have voted, without showing the value.
 
 #### Scenario: Vote progress
 - **WHEN** three of four voters have picked a card
-- **THEN** the voters group shows 3 of 4 voted, with a voted mark on those three, and the observers are not counted
+- **THEN** the list shows 3 of 4 voted, with a voted mark on those three, and the observers are not counted
+
+#### Scenario: Observers at the bottom
+- **WHEN** a voter in the middle of the list becomes an observer
+- **THEN** the participant moves below the voters and has the observer icon and color
+
+#### Scenario: Moderator observes
+- **WHEN** the moderator becomes an observer
+- **THEN** the moderator stays at the top and has both the moderator and the observer marks
 
 ### Requirement: Only the moderator manages items
 The moderator MUST be able to add, edit and delete items while the session is open. An item MUST have a title of 1 to 120 characters and an optional description of up to 1000 characters. The item being voted MUST NOT be deleted. Other members MUST NOT see item controls.
