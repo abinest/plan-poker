@@ -51,8 +51,8 @@
 
 ## 8. Verification and changeset
 
-- [ ] 8.1 Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`; verify all pass
-- [ ] 8.2 Add a changeset in `.changeset/` for the changed panel entry; verify the file exists and names `plan-poker` with the chosen bump type
+- [x] 8.1 Run `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`; verify all pass
+- [x] 8.2 Add a changeset in `.changeset/` for the changed panel entry; verify the file exists and names `plan-poker` with the chosen bump type
 
 ## 9. Pull request
 
