@@ -2,9 +2,21 @@
 
 An abinest plugin that adds a Planning poker room type. It has:
 
-- a **server entry** (`src/plugin.ts`) that registers the `poker` room type, so project admins can create Planning poker rooms in a workspace,
-- a **panel entry** (`src/ui.ts`) that names the room type in English and Turkish and renders the room body, which is empty for now,
+- a **server entry** (`src/index.ts`, code in `src/server/`) that registers the `poker` room type, so project admins can create Planning poker rooms in a workspace,
+- a **panel entry** (`src/ui.ts`, code in `src/panel/`) that names the room type in English and Turkish and renders the room body,
+- **shared session rules** (`src/shared/poker-model.ts`) that the panel uses now and the server will use once it stores sessions,
 - **Prisma storage** in the plugin's own Postgres schema `p_plan_poker`, with no models yet.
+
+## How a poker room works
+
+A poker room lists its voting sessions, active and completed. Any member can open a session with a title and a deck (Fibonacci, T-shirt or a custom deck, each with optional "?" and coffee cards) and becomes its moderator.
+
+- Members join a session as voters. A voter can switch to observer and back; the moderator can make anyone an observer. Observers do not vote.
+- The moderator adds the items to estimate, picks which one is voted, reveals the cards, and saves the final estimate, votes again, or skips the item. An estimated item can be voted again.
+- After reveal everyone sees the vote distribution, plus the average for a numeric deck.
+- The moderator ends the session; a completed session is read-only.
+
+**Demo data for now.** Sessions live only in the member's browser tab, in memory, and are gone after a reload; other members do not see them. The current member and the other members are fake. An empty room offers "Add demo sessions" so every view can be tried. A later change stores sessions on the server and shares them in real time.
 
 New to plugins? Start with the [quickstart](https://abinest.github.io/docs/plugins/quickstart). The [manifest reference](https://abinest.github.io/docs/plugins/manifest) describes each `plugin.json` field.
 

@@ -8,5 +8,5 @@
     "allowImportingTsExtensions": true
   },
   "include": ["src"],
-  "exclude": ["src/ui.ts", "src/**/*.vue"]
+  "exclude": ["src/ui.ts", "src/panel/**"]
 }

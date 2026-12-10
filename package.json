@@ -18,7 +18,7 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "prisma generate --config prisma.config.ts && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.spec.json && vue-tsc --noEmit -p tsconfig.ui.json",
     "test": "prisma generate --config prisma.config.ts && node --test --experimental-strip-types \"test/**/*.spec.ts\"",
-    "clean": "rm -rf dist src/generated",
+    "clean": "rm -rf dist src/server/generated",
     "changeset": "changeset",
     "changeset:version": "changeset version && node scripts/sync-plugin-version.mjs",
     "sync-version": "node scripts/sync-plugin-version.mjs",

@@ -1,17 +1,2 @@
-import { definePanelPlugin } from "@abinest/plugin-sdk-panel";
-import { SpadeIcon } from "@lucide/vue";
-
-import { en, tr } from "./i18n";
-import PokerRoom from "./PokerRoom.vue";
-
-export default definePanelPlugin({
-  setup(ctx) {
-    ctx.i18n.register({ en, tr });
-    ctx.rooms.registerRenderer({
-      type: "poker",
-      label: "room.poker",
-      icon: SpadeIcon,
-      component: PokerRoom,
-    });
-  },
-});
+// Panel entry: `abinest build` bundles this path. The panel plugin lives in `src/panel`.
+export { default } from "./panel/index";
