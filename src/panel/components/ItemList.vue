@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { usePluginI18n } from "@abinest/plugin-sdk-panel";
-import { EllipsisIcon, PlayIcon, PlusIcon, RotateCcwIcon } from "@lucide/vue";
+import {
+  ChartColumnIcon,
+  EllipsisIcon,
+  PlayIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  SkipForwardIcon,
+} from "@lucide/vue";
 import {
   NButton,
+  NCard,
   NDropdown,
   type DropdownOption,
   NFlex,
@@ -10,7 +18,7 @@ import {
   NInput,
   NList,
   NListItem,
-  NTag,
+  NProgress,
   NText,
   NTooltip,
   useThemeVars,
@@ -19,35 +27,30 @@ import { computed, nextTick, ref } from "vue";
 
 import {
   type Item,
-  type ItemStatus,
   type SessionView,
   ITEM_DESCRIPTION_MAX_LENGTH,
   ITEM_TITLE_MAX_LENGTH,
   sessionTotals,
 } from "../../shared/poker-model";
 import { type FocusTarget, focusElement } from "../composables/focus";
+import { useDeckLabels } from "../composables/use-deck-labels";
 import { type en } from "../i18n";
 import { injectRoomStore, newId } from "../store/room-store";
 
+import PokerCard from "./PokerCard.vue";
+
 const props = defineProps<{ data: SessionView; readonly: boolean }>();
+const emit = defineEmits<{ voteStarted: [] }>();
 
 const i18n = usePluginI18n<typeof en>();
 const store = injectRoomStore();
 const theme = useThemeVars();
+const { cardName } = useDeckLabels();
 
 const session = computed(() => props.data.session);
 const items = computed(() => session.value.items);
 const canManage = computed(() => props.data.viewer.isModerator && !props.readonly);
 const totals = computed(() => sessionTotals({ ...session.value, votes: {} }));
-
-type TagType = "default" | "info" | "warning" | "success";
-const STATUS_TAG: Record<ItemStatus, TagType> = {
-  pending: "default",
-  voting: "info",
-  revealed: "warning",
-  estimated: "success",
-  skipped: "default",
-};
 
 function isActive(item: Item): boolean {
   return item.id === session.value.activeItemId;
@@ -135,8 +138,8 @@ function startVote(item: Item) {
     sessionId: session.value.id,
     itemId: item.id,
   });
-  // The button leaves the active row, so focus moves to the row's menu.
-  if (started) focusRow(item.id);
+  // The vote happens at the table above, so the screen takes the moderator there.
+  if (started) emit("voteStarted");
 }
 
 function options(item: Item): DropdownOption[] {
@@ -217,194 +220,256 @@ function deleteItem(item: Item) {
 
 <template>
   <section ref="root" aria-labelledby="item-list-title">
-    <NList bordered>
+    <NCard size="small" :segmented="{ content: true, footer: true }">
       <template #header>
-        <NText id="item-list-title" strong>{{ i18n.t("items.title") }}</NText>
+        <h3 id="item-list-title" class="item-list__heading">{{ i18n.t("items.title") }}</h3>
+      </template>
+      <template v-if="totals.itemCount > 0" #header-extra>
+        <NText depth="3" class="item-list__small">
+          {{
+            i18n.t("sessions.estimatedOf", {
+              estimated: totals.estimatedCount,
+              total: totals.itemCount,
+            })
+          }}
+        </NText>
       </template>
 
-      <NListItem v-if="items.length === 0">
-        <NText depth="3">{{ i18n.t("items.empty") }}</NText>
-      </NListItem>
+      <NProgress
+        v-if="totals.itemCount > 0"
+        type="line"
+        class="item-list__progress"
+        :percentage="Math.round((totals.estimatedCount / totals.itemCount) * 100)"
+        :height="4"
+        :show-indicator="false"
+        status="success"
+        aria-hidden="true"
+      />
 
-      <NListItem
-        v-for="item in items"
-        :key="item.id"
-        :style="isActive(item) ? { backgroundColor: theme.actionColor } : undefined"
-        :aria-current="isActive(item) ? 'true' : undefined"
-      >
-        <NFlex v-if="editingId === item.id" vertical :size="8">
-          <NInput
-            :ref="setEditInput"
-            v-model:value="editTitle"
-            :maxlength="ITEM_TITLE_MAX_LENGTH"
-            :status="editError ? 'error' : undefined"
-            :input-props="{ 'aria-label': i18n.t('items.titleLabel') }"
-            @update:value="editError = false"
-            @keydown.enter="onEditEnter($event, item)"
-            @keydown.esc="cancelEdit(item)"
-          />
-          <NText v-if="editError" type="error">{{ i18n.t("items.titleRequired") }}</NText>
-          <NInput
-            v-model:value="editDescription"
-            type="textarea"
-            :autosize="{ minRows: 2, maxRows: 6 }"
-            :maxlength="ITEM_DESCRIPTION_MAX_LENGTH"
-            :placeholder="i18n.t('items.descriptionLabel')"
-            :input-props="{ 'aria-label': i18n.t('items.descriptionLabel') }"
-            @keydown.ctrl.enter.prevent="saveEdit(item)"
-            @keydown.meta.enter.prevent="saveEdit(item)"
-            @keydown.esc="cancelEdit(item)"
-          />
-          <NFlex justify="end" :size="8">
-            <NButton size="small" @click="cancelEdit(item)">{{ i18n.t("items.cancel") }}</NButton>
-            <NButton size="small" type="primary" @click="saveEdit(item)">
-              {{ i18n.t("items.save") }}
-            </NButton>
-          </NFlex>
-        </NFlex>
+      <NText v-if="items.length === 0" depth="3" class="item-list__none">
+        {{ i18n.t("items.empty") }}
+      </NText>
 
-        <NFlex
-          v-else-if="confirmingId === item.id"
-          vertical
-          :size="8"
-          @keydown.esc.stop="cancelDelete(item)"
+      <NList v-else class="item-list__rows" :show-divider="false">
+        <NListItem
+          v-for="item in items"
+          :key="item.id"
+          :class="['item-list__row', { 'item-list__row--active': isActive(item) }]"
+          :aria-current="isActive(item) ? 'true' : undefined"
         >
-          <NText>{{ i18n.t("items.deleteConfirm", { title: item.title }) }}</NText>
-          <NFlex justify="end" :size="8">
-            <NButton :ref="focusDeleteCancel" size="small" @click="cancelDelete(item)">
-              {{ i18n.t("items.cancel") }}
-            </NButton>
-            <NButton size="small" type="error" @click="deleteItem(item)">
-              {{ i18n.t("items.delete") }}
-            </NButton>
-          </NFlex>
-        </NFlex>
-
-        <NFlex v-else justify="space-between" align="center" :wrap="false">
-          <NText :strong="isActive(item)" class="item-list__title">{{ item.title }}</NText>
-          <NFlex align="center" :size="4" :wrap="false">
-            <NTag size="small" :bordered="false" :type="STATUS_TAG[item.status]">
-              <template v-if="item.status === 'estimated'">
-                <span class="item-list__sr">{{ i18n.t("items.estimate") }}</span>
-                {{ item.estimate }}
-              </template>
-              <template v-else>{{ i18n.t(`items.status.${item.status}`) }}</template>
-            </NTag>
-            <NTooltip v-if="canManage && !isActive(item)">
-              <template #trigger>
-                <NButton
-                  secondary
-                  circle
-                  size="small"
-                  :aria-label="
-                    i18n.t(isRevote(item) ? 'items.voteItemAgain' : 'items.voteItem', {
-                      title: item.title,
-                    })
-                  "
-                  @click="startVote(item)"
-                >
-                  <template #icon>
-                    <NIcon>
-                      <RotateCcwIcon v-if="isRevote(item)" />
-                      <PlayIcon v-else />
-                    </NIcon>
-                  </template>
-                </NButton>
-              </template>
-              {{ i18n.t(isRevote(item) ? "items.voteAgain" : "items.vote") }}
-            </NTooltip>
-            <NDropdown
-              v-if="canManage"
-              trigger="click"
-              :options="options(item)"
-              @select="(key: string) => onSelect(key, item)"
-            >
-              <NButton
-                :data-item-actions="item.id"
-                quaternary
-                circle
-                size="small"
-                :aria-label="i18n.t('items.actions', { title: item.title })"
-              >
-                <template #icon>
-                  <NIcon><EllipsisIcon /></NIcon>
-                </template>
-              </NButton>
-            </NDropdown>
-          </NFlex>
-        </NFlex>
-      </NListItem>
-
-      <template #footer>
-        <NFlex vertical :size="8">
-          <template v-if="canManage">
-            <NFlex :size="8" :wrap="false">
-              <NInput
-                ref="addInput"
-                v-model:value="newTitle"
-                :maxlength="ITEM_TITLE_MAX_LENGTH"
-                :placeholder="i18n.t('items.placeholder')"
-                :status="addError ? 'error' : undefined"
-                :input-props="{ 'aria-label': i18n.t('items.titleLabel') }"
-                @update:value="addError = false"
-                @keydown.enter="onTitleEnter"
-                @keydown.esc="clearTitle"
-              />
-              <NButton
-                :disabled="newTitle.trim().length === 0"
-                :aria-label="i18n.t('items.add')"
-                @click="add"
-              >
-                <template #icon>
-                  <NIcon><PlusIcon /></NIcon>
-                </template>
-              </NButton>
-            </NFlex>
-            <NText v-if="addError" type="error">{{ i18n.t("items.titleRequired") }}</NText>
+          <NFlex v-if="editingId === item.id" vertical :size="8">
             <NInput
-              v-if="showDescription"
-              ref="addDescriptionInput"
-              v-model:value="newDescription"
+              :ref="setEditInput"
+              v-model:value="editTitle"
+              :maxlength="ITEM_TITLE_MAX_LENGTH"
+              :status="editError ? 'error' : undefined"
+              :input-props="{ 'aria-label': i18n.t('items.titleLabel') }"
+              @update:value="editError = false"
+              @keydown.enter="onEditEnter($event, item)"
+              @keydown.esc="cancelEdit(item)"
+            />
+            <NText v-if="editError" type="error">{{ i18n.t("items.titleRequired") }}</NText>
+            <NInput
+              v-model:value="editDescription"
               type="textarea"
               :autosize="{ minRows: 2, maxRows: 6 }"
               :maxlength="ITEM_DESCRIPTION_MAX_LENGTH"
               :placeholder="i18n.t('items.descriptionLabel')"
               :input-props="{ 'aria-label': i18n.t('items.descriptionLabel') }"
-              @keydown.ctrl.enter.prevent="add"
-              @keydown.meta.enter.prevent="add"
+              @keydown.ctrl.enter.prevent="saveEdit(item)"
+              @keydown.meta.enter.prevent="saveEdit(item)"
+              @keydown.esc="cancelEdit(item)"
             />
-            <NFlex v-else>
-              <NButton text size="small" @click="openDescription">
-                {{ i18n.t("items.addDescription") }}
+            <NFlex justify="end" :size="8">
+              <NButton size="small" @click="cancelEdit(item)">{{ i18n.t("items.cancel") }}</NButton>
+              <NButton size="small" type="primary" @click="saveEdit(item)">
+                {{ i18n.t("items.save") }}
               </NButton>
             </NFlex>
-          </template>
-          <NText v-if="totals.itemCount > 0" depth="3">
-            {{
-              i18n.t("sessions.estimatedOf", {
-                estimated: totals.estimatedCount,
-                total: totals.itemCount,
-              })
-            }}
-          </NText>
+          </NFlex>
+
+          <NFlex
+            v-else-if="confirmingId === item.id"
+            vertical
+            :size="8"
+            @keydown.esc.stop="cancelDelete(item)"
+          >
+            <NText>{{ i18n.t("items.deleteConfirm", { title: item.title }) }}</NText>
+            <NFlex justify="end" :size="8">
+              <NButton :ref="focusDeleteCancel" size="small" @click="cancelDelete(item)">
+                {{ i18n.t("items.cancel") }}
+              </NButton>
+              <NButton size="small" type="error" @click="deleteItem(item)">
+                {{ i18n.t("items.delete") }}
+              </NButton>
+            </NFlex>
+          </NFlex>
+
+          <div v-else class="item-list__line">
+            <PokerCard
+              v-if="item.status === 'estimated'"
+              tone="success"
+              :value="item.estimate"
+              :label="`${i18n.t('items.estimate')} ${cardName(item.estimate ?? '')}`"
+            />
+            <PokerCard v-else-if="item.status === 'voting'" face="down" tone="info" />
+            <PokerCard v-else-if="item.status === 'revealed'" tone="warning">
+              <NIcon><ChartColumnIcon /></NIcon>
+            </PokerCard>
+            <PokerCard v-else face="empty">
+              <NIcon v-if="item.status === 'skipped'"><SkipForwardIcon /></NIcon>
+            </PokerCard>
+
+            <div class="item-list__text">
+              <NText :strong="isActive(item)" class="item-list__title">{{ item.title }}</NText>
+              <NText depth="3" class="item-list__small">
+                {{ i18n.t(`items.status.${item.status}`) }}
+              </NText>
+            </div>
+
+            <NFlex v-if="canManage" align="center" :size="4" :wrap="false">
+              <NTooltip v-if="!isActive(item)">
+                <template #trigger>
+                  <NButton
+                    secondary
+                    circle
+                    size="small"
+                    :aria-label="
+                      i18n.t(isRevote(item) ? 'items.voteItemAgain' : 'items.voteItem', {
+                        title: item.title,
+                      })
+                    "
+                    @click="startVote(item)"
+                  >
+                    <template #icon>
+                      <NIcon>
+                        <RotateCcwIcon v-if="isRevote(item)" />
+                        <PlayIcon v-else />
+                      </NIcon>
+                    </template>
+                  </NButton>
+                </template>
+                {{ i18n.t(isRevote(item) ? "items.voteAgain" : "items.vote") }}
+              </NTooltip>
+              <NDropdown
+                trigger="click"
+                :options="options(item)"
+                @select="(key: string) => onSelect(key, item)"
+              >
+                <NButton
+                  :data-item-actions="item.id"
+                  quaternary
+                  circle
+                  size="small"
+                  :aria-label="i18n.t('items.actions', { title: item.title })"
+                >
+                  <template #icon>
+                    <NIcon><EllipsisIcon /></NIcon>
+                  </template>
+                </NButton>
+              </NDropdown>
+            </NFlex>
+          </div>
+        </NListItem>
+      </NList>
+
+      <template v-if="canManage" #footer>
+        <NFlex vertical :size="8">
+          <NFlex :size="8" :wrap="false">
+            <NInput
+              ref="addInput"
+              v-model:value="newTitle"
+              :maxlength="ITEM_TITLE_MAX_LENGTH"
+              :placeholder="i18n.t('items.placeholder')"
+              :status="addError ? 'error' : undefined"
+              :input-props="{ 'aria-label': i18n.t('items.titleLabel') }"
+              @update:value="addError = false"
+              @keydown.enter="onTitleEnter"
+              @keydown.esc="clearTitle"
+            />
+            <NButton
+              :disabled="newTitle.trim().length === 0"
+              :aria-label="i18n.t('items.add')"
+              @click="add"
+            >
+              <template #icon>
+                <NIcon><PlusIcon /></NIcon>
+              </template>
+            </NButton>
+          </NFlex>
+          <NText v-if="addError" type="error">{{ i18n.t("items.titleRequired") }}</NText>
+          <NInput
+            v-if="showDescription"
+            ref="addDescriptionInput"
+            v-model:value="newDescription"
+            type="textarea"
+            :autosize="{ minRows: 2, maxRows: 6 }"
+            :maxlength="ITEM_DESCRIPTION_MAX_LENGTH"
+            :placeholder="i18n.t('items.descriptionLabel')"
+            :input-props="{ 'aria-label': i18n.t('items.descriptionLabel') }"
+            @keydown.ctrl.enter.prevent="add"
+            @keydown.meta.enter.prevent="add"
+          />
+          <NFlex v-else>
+            <NButton text size="small" @click="openDescription">
+              {{ i18n.t("items.addDescription") }}
+            </NButton>
+          </NFlex>
         </NFlex>
       </template>
-    </NList>
+    </NCard>
   </section>
 </template>
 
 <style scoped>
-.item-list__title {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.item-list__heading {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.item-list__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.item-list__small {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-list__progress {
+  margin-bottom: 8px;
+}
+
+.item-list__none {
+  display: block;
+  padding: 12px 0;
+  text-align: center;
+}
+
+/* The rows are inset and rounded so the active one reads as a selected block. */
+.item-list__rows :deep(.item-list__row) {
+  margin: 0 -6px;
+  padding: 8px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+.item-list__rows :deep(.item-list__row--active) {
+  border-color: color-mix(in srgb, v-bind("theme.infoColor") 45%, transparent);
+  background: color-mix(in srgb, v-bind("theme.infoColor") 8%, transparent);
+}
+
+.item-list__line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.item-list__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.item-list__title {
+  overflow-wrap: anywhere;
 }
 </style>

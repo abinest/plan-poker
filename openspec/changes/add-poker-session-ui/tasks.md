@@ -29,6 +29,7 @@
 - [x] 5.2 Add `src/panel/components/SessionList.vue`: Active and Completed groups with the row contents of the session list requirement, the empty state with "No sessions yet" / "Henüz oturum yok", New session and Add demo sessions, and no actions when archived; replace `room.empty` with the new keys in both `en` and `tr` in `src/panel/i18n.ts`; verify `pnpm typecheck` and `pnpm lint` pass
 - [x] 5.3 Add `src/panel/components/SessionForm.vue` as an `NModal` with the title, deck presets, custom cards as closable tags with an inline card input that keeps focus, with the validation messages from `validateCustomCard` and `validateDeck`, the "?" and coffee options and a card preview; creating switches to the new session; add its `en` and `tr` keys; verify `pnpm typecheck` and `pnpm lint` pass
 - [x] 5.4 Update `README.md` to describe the session list, the moderator and voter flow, and that session state is in-panel demo data until the backend change; verify it no longer says the room body is empty
+- [x] 5.5 Redesign the session list as design.md (Session list) describes: `ActiveSessionCard.vue` and `CompletedSessions.vue`, with their `en` and `tr` keys, replacing the plain lists; verify `pnpm typecheck`, `pnpm lint` and `pnpm build` pass
 
 ## 6. Session screen
 
@@ -38,9 +39,15 @@
 
 ## 7. Voting
 
-- [ ] 7.1 Add `src/panel/components/VotingPanel.vue`: the active item card with state, the description in `NEllipsis`, the previous estimate during a re-vote, the waiting and add-an-item states, and the completed result; moderator Reveal (disabled with no votes) and Skip; add its `en` and `tr` keys; verify `pnpm typecheck` and `pnpm lint` pass
-- [ ] 7.2 Add `src/panel/components/CardDeck.vue`: one `NButton` per card with `aria-pressed`, pick, change and take back, the coffee icon with an accessible label, and for observers the observing line with Become a voter; not shown to members who have not joined; add its `en` and `tr` keys; verify `pnpm typecheck` and `pnpm lint` pass
-- [ ] 7.3 Add `src/panel/components/RevealSummary.vue`: distribution rows with `NProgress`, counts and names, most voted and average with `NStatistic`, and for the moderator the estimate `NSelect` prefilled from `summarize` (empty on a tie), Save estimate, Vote again and Skip; add its `en` and `tr` keys; verify `pnpm typecheck` and `pnpm lint` pass
+- [x] 7.1 Add `src/panel/components/VotingPanel.vue`: the active item card with state, the description clamped with a keyboard-reachable show more, the previous estimate during a re-vote, the waiting and add-an-item states, and the completed result; moderator Reveal (disabled with no votes) and Skip; add its `en` and `tr` keys; verify `pnpm typecheck` and `pnpm lint` pass
+- [x] 7.2 Add `src/panel/components/CardDeck.vue`: one `NButton` per card with `aria-pressed`, pick, change and take back, the coffee icon with an accessible label, and for observers the observing line with Become a voter; not shown to members who have not joined; add its `en` and `tr` keys; verify `pnpm typecheck` and `pnpm lint` pass
+- [x] 7.3 Add `src/panel/components/RevealSummary.vue`: distribution rows with `NProgress`, counts and names, most voted and average with `NStatistic`, and for the moderator the estimate `NSelect` prefilled from `summarize` (empty on a tie), Save estimate, Vote again and Skip; add its `en` and `tr` keys; verify `pnpm typecheck` and `pnpm lint` pass
+- [x] 7.4 Redesign the session screen, the new session form and the active session card as design.md (Screens and Naive UI components) describes, around a shared `PokerCard.vue`; verify `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` pass
+- [x] 7.5 Replace `ParticipantList.vue` with a table in the voting card: `PokerTable.vue` and `TableSeat.vue` as design.md (Table) describes; verify `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` pass
+- [x] 7.6 Seat everyone in one row behind the table, observers marked in the warning color, and make the session screen one column, as design.md (Table, One column) describes; verify `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` pass
+- [x] 7.7 Settle the item on the table: `TableResult.vue` with the most voted cards to save from, vote again and skip; avatars colored by role; observers marked by the eye alone; as design.md (Table) describes; verify `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` pass
+- [x] 7.8 Show every voted card on the table with its count, most voted highlighted, and remove the list below the table (`RevealSummary.vue`); verify `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` pass
+- [x] 7.9 Let the moderator save any voted regular card, and add a demo session with 15 participants and one waiting for its next item; verify `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` pass
 
 ## 8. Verification and changeset
 

@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import { usePluginI18n } from "@abinest/plugin-sdk-panel";
-import { CoffeeIcon } from "@lucide/vue";
 import {
   NButton,
   NCheckbox,
   NFlex,
   NForm,
   NFormItem,
-  NIcon,
   NInput,
   NModal,
   NRadio,
   NRadioGroup,
   NTag,
   NText,
+  useThemeVars,
 } from "naive-ui";
 import { computed, ref, watch } from "vue";
 
@@ -21,7 +20,6 @@ import {
   type CardError,
   type Deck,
   type DeckPreset,
-  COFFEE_CARD,
   CUSTOM_DECK_MAX_CARDS,
   PRESET_CARDS,
   SESSION_TITLE_MAX_LENGTH,
@@ -34,12 +32,15 @@ import { useDeckLabels } from "../composables/use-deck-labels";
 import { type en } from "../i18n";
 import { injectRoomStore, newId, nowIso } from "../store/room-store";
 
+import PokerCard from "./PokerCard.vue";
+
 const show = defineModel<boolean>("show", { required: true });
 const emit = defineEmits<{ created: [sessionId: string] }>();
 
 const i18n = usePluginI18n<typeof en>();
 const store = injectRoomStore();
 const { deckName, cardName } = useDeckLabels();
+const theme = useThemeVars();
 
 const title = ref("");
 const preset = ref<DeckPreset>("fibonacci");
@@ -76,9 +77,9 @@ const deckError = computed(() => validateDeck(deck.value));
 const titleMissing = computed(() => title.value.trim().length === 0);
 const previewCards = computed(() => deckCards(deck.value));
 
-const presets: { value: Exclude<DeckPreset, "custom">; cards: string }[] = [
-  { value: "fibonacci", cards: PRESET_CARDS.fibonacci.join(" ") },
-  { value: "tshirt", cards: PRESET_CARDS.tshirt.join(" ") },
+const presets: { value: Exclude<DeckPreset, "custom">; cards: readonly string[] }[] = [
+  { value: "fibonacci", cards: PRESET_CARDS.fibonacci },
+  { value: "tshirt", cards: PRESET_CARDS.tshirt },
 ];
 
 const cardFeedback = computed(() => {
@@ -148,13 +149,34 @@ function submit() {
       </NFormItem>
 
       <NFormItem :label="i18n.t('form.deckLabel')">
-        <NRadioGroup v-model:value="preset">
-          <NFlex vertical :size="10">
-            <NRadio v-for="option in presets" :key="option.value" :value="option.value">
-              {{ deckName(option.value) }}
-              <NText depth="3" class="session-form__deck-cards">{{ option.cards }}</NText>
+        <NRadioGroup
+          v-model:value="preset"
+          class="session-form__decks"
+          :style="{ '--deck-border': theme.borderColor, '--deck-on': theme.primaryColor }"
+        >
+          <NFlex vertical :size="8">
+            <NRadio
+              v-for="option in presets"
+              :key="option.value"
+              :value="option.value"
+              :class="['session-form__deck', { 'session-form__deck--on': preset === option.value }]"
+            >
+              <span class="session-form__deck-body">
+                <NText strong>{{ deckName(option.value) }}</NText>
+                <span class="session-form__cards" role="img" :aria-label="option.cards.join(' ')">
+                  <PokerCard v-for="card in option.cards" :key="card" size="mini" :value="card" />
+                </span>
+              </span>
             </NRadio>
-            <NRadio value="custom">{{ deckName("custom") }}</NRadio>
+            <NRadio
+              value="custom"
+              :class="['session-form__deck', { 'session-form__deck--on': preset === 'custom' }]"
+            >
+              <span class="session-form__deck-body">
+                <NText strong>{{ deckName("custom") }}</NText>
+                <NText depth="3">{{ i18n.t("form.customHint") }}</NText>
+              </span>
+            </NRadio>
           </NFlex>
         </NRadioGroup>
       </NFormItem>
@@ -202,18 +224,12 @@ function submit() {
         :show-feedback="false"
       >
         <NFlex :size="6">
-          <NTag
+          <PokerCard
             v-for="card in previewCards"
             :key="card"
-            size="small"
-            :bordered="false"
-            :aria-label="cardName(card)"
-          >
-            <template v-if="card === COFFEE_CARD" #icon>
-              <NIcon><CoffeeIcon /></NIcon>
-            </template>
-            <template v-if="card !== COFFEE_CARD">{{ card }}</template>
-          </NTag>
+            :value="card"
+            :label="cardName(card)"
+          />
         </NFlex>
       </NFormItem>
     </NForm>
@@ -228,8 +244,40 @@ function submit() {
 </template>
 
 <style scoped>
-.session-form__deck-cards {
-  margin-left: 8px;
+.session-form__decks {
+  width: 100%;
+}
+
+/*
+ * Each deck is a whole clickable tile: the radio itself is the tile. The theme colors come in as
+ * inline variables because the modal renders its content outside this component's root.
+ */
+.session-form__decks :deep(.session-form__deck) {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--deck-border);
+  border-radius: 8px;
+}
+
+.session-form__decks :deep(.session-form__deck--on) {
+  border-color: var(--deck-on);
+  background: color-mix(in srgb, var(--deck-on) 8%, transparent);
+}
+
+.session-form__deck-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.session-form__cards {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
 }
 
 .session-form__custom {

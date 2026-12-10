@@ -27,6 +27,14 @@ export const DEMO_MEMBERS: readonly DemoMember[] = [
   { id: "demo-kerem", name: "Kerem Aydın" },
   { id: "demo-mert", name: "Mert Şahin" },
   { id: "demo-selin", name: "Selin Arslan" },
+  { id: "demo-berk", name: "Berk Çelik" },
+  { id: "demo-cem", name: "Cem Doğan" },
+  { id: "demo-elif", name: "Elif Öztürk" },
+  { id: "demo-gizem", name: "Gizem Aksoy" },
+  { id: "demo-hakan", name: "Hakan Koç" },
+  { id: "demo-irmak", name: "Irmak Polat" },
+  { id: "demo-onur", name: "Onur Yıldız" },
+  { id: "demo-zeynep", name: "Zeynep Kurt" },
 ];
 
 const [ADA, DENIZ, ECE, KEREM, MERT, SELIN] = DEMO_MEMBERS.map((member) => member.id) as [
@@ -134,9 +142,81 @@ function voteActive(state: RoomState, sessionId: string, finish: Finish): RoomSt
 }
 
 /**
- * Adds the three demo sessions to a room: a completed Fibonacci session, an open T-shirt session
- * moderated by the current member with a revealed item, and an open Fibonacci session moderated
- * by a fake member that the current member has not joined, with an item in voting.
+ * Adds an open session of 15 to the room, moderated by the current member: everyone else is a fake
+ * member, two of them observing, with an item in voting that two voters have not voted on yet.
+ */
+function addCrowdSession(state: RoomState, sessionId: string, now: Date): RoomState {
+  const others = DEMO_MEMBERS.map((member) => member.id);
+  const itemId = `${sessionId}-1`;
+  let next = run(state, [
+    [
+      CURRENT_MEMBER_ID,
+      {
+        type: "createSession",
+        id: sessionId,
+        title: "Quarterly roadmap sizing",
+        deck: presetDeck("fibonacci"),
+        now: daysAgo(now, 0, 2),
+      },
+    ],
+    ...others.map((userId): [string, Action] => [userId, { type: "join", sessionId }]),
+    ...others
+      .slice(-2)
+      .map((userId): [string, Action] => [
+        userId,
+        { type: "setRole", sessionId, userId, role: "observer" },
+      ]),
+    ...addItems(sessionId, CURRENT_MEMBER_ID, [
+      [
+        itemId,
+        "Move billing to the new service",
+        "Includes the data migration and a rollback plan.",
+      ],
+      [`${sessionId}-2`, "Public API rate limits", null],
+      [`${sessionId}-3`, "Mobile offline mode", null],
+    ]),
+    [CURRENT_MEMBER_ID, { type: "startVote", sessionId, itemId }],
+  ]);
+  next = run(next, fakeVoteActions(sessionOf(next, sessionId)).slice(0, -2));
+  return next;
+}
+
+/**
+ * Adds an open session with a custom deck, moderated by the current member, that waits for its next
+ * item: one item is estimated and the others have not been voted on.
+ */
+function addWaitingSession(state: RoomState, sessionId: string, now: Date): RoomState {
+  const next = run(state, [
+    [
+      CURRENT_MEMBER_ID,
+      {
+        type: "createSession",
+        id: sessionId,
+        title: "Tech debt triage",
+        deck: { preset: "custom", cards: ["1", "2", "4", "8", "16"], question: true, coffee: true },
+        now: daysAgo(now, 2),
+      },
+    ],
+    [DENIZ, { type: "join", sessionId }],
+    [SELIN, { type: "join", sessionId }],
+    [MERT, { type: "join", sessionId }],
+    [ECE, { type: "join", sessionId }],
+    ...addItems(sessionId, CURRENT_MEMBER_ID, [
+      [`${sessionId}-1`, "Remove the legacy auth middleware", null],
+      [`${sessionId}-2`, "Upgrade the job queue library", "Two breaking changes in the retry API."],
+      [`${sessionId}-3`, "Split the settings page bundle", null],
+      [`${sessionId}-4`, "Delete unused feature flags", null],
+    ]),
+    [CURRENT_MEMBER_ID, { type: "startVote", sessionId, itemId: `${sessionId}-1` }],
+  ]);
+  return voteActive(next, sessionId, { estimate: "4" });
+}
+
+/**
+ * Adds the demo sessions to a room: a completed Fibonacci session, an open T-shirt session
+ * moderated by the current member with a revealed item, an open Fibonacci session moderated by a
+ * fake member that the current member has not joined, with an item in voting, a crowded one and
+ * one waiting for its next item.
  */
 export function addDemoSessions(state: RoomState, idPrefix: string, now = new Date()): RoomState {
   const completed = `${idPrefix}-completed`;
@@ -259,5 +339,6 @@ export function addDemoSessions(state: RoomState, idPrefix: string, now = new Da
   next = run(next, [[ADA, { type: "startVote", sessionId: sprint, itemId: `${sprint}-2` }]]);
   // Only some fake voters have voted yet, so the progress shows who is still thinking.
   const partial = fakeVoteActions(sessionOf(next, sprint)).filter(([userId]) => userId !== KEREM);
-  return run(next, partial);
+  next = addCrowdSession(run(next, partial), `${idPrefix}-crowd`, now);
+  return addWaitingSession(next, `${idPrefix}-waiting`, now);
 }

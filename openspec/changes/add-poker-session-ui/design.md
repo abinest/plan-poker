@@ -44,19 +44,25 @@ src/
     composables/
       use-members.ts          names and initials, the current member as "You"
       use-deck-labels.ts      deck names and accessible card names
+      use-avatar-style.ts     avatar colors by role
     store/
       room-store.ts           reactive store over poker-model, one per roomId
       demo-data.ts            fake members, current member, demo sessions, fake votes
     components/
       PokerRoom.vue           renderer root: store per room, navigation, archived flag
-      SessionList.vue         list + empty state
+      SessionList.vue         header, groups, empty state
+      ActiveSessionCard.vue   one open session: current vote, progress, people
+      CompletedSessions.vue   past sessions as a table, stacked when narrow
       SessionForm.vue         new session modal (title, deck, custom cards)
-      SessionView.vue         header + two columns
-      ItemList.vue            items, states, inline add and edit, moderator item actions
+      SessionView.vue         header, voting, items
+      ItemList.vue            items, status cards, inline add and edit, moderator item actions
       VotingPanel.vue         active item, waiting, revealed, completed result
-      ParticipantList.vue     one list, moderator on top, observers at the bottom, voted marks, role actions
+      PokerTable.vue          members in a row behind the table, what lies on it
+      TableSeat.vue           one member: avatar, name, marks, card, role menu
+      ItemDescription.vue     active item description, three lines with show more
       CardDeck.vue            card buttons for the current voter
-      RevealSummary.vue       distribution, most voted, average, estimate picker
+      PokerCard.vue           one drawing of a card: face up, face down, empty slot
+      TableResult.vue         voted cards with counts, average, vote again and skip on the table
 test/
   plugin.spec.ts
   poker-model.spec.ts
@@ -149,9 +155,10 @@ flowchart LR
         SV --> IL[ItemList]
         SV --> VP[VotingPanel]
         VP --> CD[CardDeck]
-        VP --> RS[RevealSummary]
-        SV --> PL[ParticipantList]
-        SL & SV & IL & VP & PL -->|dispatch action| ST
+        VP --> TR[TableResult]
+        VP --> PT[PokerTable]
+        PT --> TS[TableSeat]
+        SL & SV & IL & VP & PT -->|dispatch action| ST
         ST -->|viewSession state, me| SV
     end
     API[(plugin API + realtime<br/>later change)] -.replaces.-> DM
@@ -159,7 +166,7 @@ flowchart LR
 
 `room-store.ts` keeps a module-level `Map<roomId, ShallowRef<RoomState>>`, so a room keeps its sessions across room switches within one page load and loses them on reload, as the specs require. `useRoomStore(() => roomId)` takes a getter, so it follows the room when the host reuses the component, and returns the state, `me`, `view(sessionId)` (the `viewSession` of the current member), `addDemoSessions()` and `dispatch(action)`, which calls `reduce` and replaces the ref on success. Components hide controls the member may not use, so an error code from `reduce` means a bug; `dispatch` logs it with `console.warn` and shows a generic `useMessage` error.
 
-`demo-data.ts` defines the current member (`me`, shown as the translated "You") and six fake members with fixed names. After `createSession`, the store adds three fake voters. After `startVote` and `revote`, it dispatches `castVote` for every fake voter with a card from the deck's regular cards, chosen from the item id so the same item gets the same votes. `addDemoSessions()` builds the three demo sessions the spec names through `reduce` calls, so they obey the same rules: an open Fibonacci session moderated by a fake member with an item in voting, an open T-shirt session moderated by `me` with a revealed item, and a completed Fibonacci session with estimated and skipped items.
+`demo-data.ts` defines the current member (`me`, shown as the translated "You") and fourteen fake members with fixed names. After `createSession`, the store adds three fake voters. After `startVote` and `revote`, it dispatches `castVote` for every fake voter with a card from the deck's regular cards, chosen from the item id so the same item gets the same votes. `addDemoSessions()` builds the demo sessions the spec names through `reduce` calls, so they obey the same rules: an open Fibonacci session moderated by a fake member with an item in voting, an open T-shirt session moderated by `me` with a revealed item, a completed Fibonacci session with estimated and skipped items, an open session of 15 moderated by `me` with an item in voting, and an open custom-deck session moderated by `me` that waits for its next item.
 
 The demo hook is the only part the backend change removes: `dispatch` will call `api.post`, and `realtime.on` and `onReconnect` will refresh the state.
 - *Alternative:* fake voters vote one by one on a timer, to show progress. Rejected for now: timers would need cancelling on room switch and unmount, for a demo-only effect.
@@ -186,25 +193,24 @@ In a completed session, an archived room or for other members, the add row and t
 | Area | Components |
 |---|---|
 | Empty room | existing `NEmpty` + `SpadeIcon`, `NButton` "New session", text `NButton` "Add demo sessions" |
-| Session list | `NList` with `hoverable`, `clickable`; group headers; `NAvatarGroup` for participants; `NTag` for the deck; `NText depth="3"` for counts and dates (`Intl.DateTimeFormat` with the panel locale) |
-| New session | `NModal preset="card"` + `NForm`; `NInput` (maxlength 80, show-count); `NRadioGroup` for the deck; custom cards as closable `NTag`s with an `NInput` and Add button that keeps focus, checked with `validateCustomCard`; two `NCheckbox` for "?" and coffee; a preview row of the resulting cards |
-| Session header | `NPageHeader` with title, subtitle with deck and moderator, and a back `NButton` in the `avatar` slot (the built-in `@back` is a `div` that cannot be focused); `extra` slot: Join / Leave / role switch, and "End session" in an `NPopconfirm` that moves focus to Cancel |
-| Two columns | `NGrid responsive="self" cols="1 720:3"`; items `NGi span="1 720:1"`, voting `NGi span="1 720:2"`, so a narrow room body stacks them with items first |
-| Items | `NList` rows: title, `NTag` with the state or estimate, active row highlighted; moderator: a visible icon `NButton` with a tooltip to start the vote (not on the active row; a replay icon for an estimated or skipped item), and a per-row `NDropdown` (Edit, Delete; Delete asks inside the row, with focus on Cancel, because a popconfirm on a dropdown option cannot be reached by keyboard), inline edit in the row, and the inline add row at the end of the list; footer `n of m estimated` |
-| Active item | `NCard` with title, state `NTag`, description in `NEllipsis :line-clamp="3" expand-trigger="click"`, "Previous estimate" `NText` during a re-vote |
-| Participants | one `NList`, the moderator first (also as an observer), then voters, then observers; `NAvatar round` with initials, name (the current member is "You"); moderator marked with `CrownIcon` and observers with `EyeIcon` and a distinct name color, both from the theme variables, each with an `NTooltip` and `aria-label`; voted mark with `NIcon` `CheckIcon`; moderator `NDropdown` per row to make voter / observer |
-| Cards | `NFlex wrap` of `NButton` per card, `type="primary"` when picked, `aria-pressed`, coffee shown with `CoffeeIcon` and an `aria-label`; observers see `NAlert` with "Become a voter" |
-| Reveal | per card: label, `NProgress type="line"` of the share of votes, count, voter names; `NStatistic` for most voted and average; moderator: `NSelect` of regular cards, "Save estimate", "Vote again", "Skip" |
-| Waiting / completed | `NEmpty` with the waiting or add-item text; completed: `NStatistic` estimated count and total |
+| Session list | centered, at most 960px. Active: a responsive grid of `NCard`s with the current item, vote progress with one `PokerCard` slot per voter, a `NProgress` of estimated items, overlapping `NAvatar`s and the moderator. Completed: an `NTable` with items, points and end date (`Intl.DateTimeFormat` with the panel locale), stacking into labelled rows in a narrow room with a container query. The whole card or row opens the session; the title button is the keyboard target |
+| New session | `NModal preset="card"` + `NForm`; `NInput` (maxlength 80, show-count); `NRadioGroup` for the deck, each `NRadio` styled as a clickable tile that draws its cards; custom cards as closable `NTag`s with an `NInput` and Add button that keeps focus, checked with `validateCustomCard`; two `NCheckbox` for "?" and coffee; a preview row of `PokerCard`s |
+| Session header | a back text `NButton` above the title (`NPageHeader`'s `@back` is a `div` that cannot be focused); the title, with a `NTag` when completed; actions on the right: Join / Leave / role switch, and "End session" in an `NPopconfirm` that moves focus to Cancel |
+| One column | centered, at most 960px; the voting card, then the item card. Starting a vote from an item scrolls the voting card into view and focuses it |
+| Items | `NCard` with `n of m estimated` and a thin `NProgress` on top; `NList` rows led by a `PokerCard` that shows the state (estimate, face down while voted, chart once revealed, empty when pending or skipped) with the state written under the title; the active row is a tinted, bordered block; moderator: a visible icon `NButton` with a tooltip to start the vote (not on the active row; a replay icon for an estimated or skipped item), and a per-row `NDropdown` (Edit, Delete; Delete asks inside the row, with focus on Cancel, because a popconfirm on a dropdown option cannot be reached by keyboard), inline edit in the row, and the inline add row in the card footer |
+| Active item | one `NCard`: title, state `NTag`, description clamped to three lines with a "Show more" `NButton` when it is cut off (`NEllipsis` expands only on a click that the keyboard cannot reach), "Previous estimate" `NText` during a re-vote; then the table, then the member's cards or the result |
+| Table | no participant panel: members in one row, scrolling sideways when crowded, behind a table drawn with theme colors: moderator first, voters, observers last. Each seat: `NAvatar` colored by role (moderator info, voter primary, observer warning), name, `CrownIcon` in the info color for the moderator, a `PokerCard` on the table, and for the moderator a small `NButton` + `NDropdown` to change the role. Observers sit in the same row with a dashed warning-colored avatar and an `EyeIcon` with a tooltip where the card would be. Cards are dealt face down one after another and turn over on reveal; all animation is off under reduced motion. In the middle of the table: waiting text, or the voted count with Reveal and Skip, or the result (`TableResult`: every voted card turned over in deck order with its count at the bottom, the most voted in the primary color and the others faded; for the moderator every voted regular card is a button that saves the estimate; then Vote again and Skip), or the completed result. When every vote agrees, the table edge brightens, the cards hop and a `PartyPopperIcon` line says so |
+| Cards | `NFlex wrap` of card-sized `NButton`s, `type="primary"` and lifted when picked, `aria-pressed`, a "Your pick" line under the cards so the choice does not rely on color, coffee shown with `CoffeeIcon` and an `aria-label`; observers see `NAlert` with "Become a voter"; members who have not joined see a line asking them to join |
+| Waiting / completed | text in the middle of the table: waiting or add-item; completed: estimated count and total |
 
-All texts come from `usePluginI18n<typeof en>()`; `tr` is typed as `typeof en`, so a missing key fails `pnpm typecheck`. Icons are from `@lucide/vue`, already a dependency. No `themeOverrides`, no custom colors; the only custom CSS is layout spacing that Naive UI props cannot express.
+All texts come from `usePluginI18n<typeof en>()`; `tr` is typed as `typeof en`, so a missing key fails `pnpm typecheck`. Icons are from `@lucide/vue`, already a dependency. No `themeOverrides`. Naive UI has no playing card, so `PokerCard.vue` draws one; it and the few other custom styles take every color from `useThemeVars()`, so both default themes apply.
 - *Alternative:* `NDynamicTags` for custom cards. Rejected: it closes its input after every card, so an 8-card deck needs 8 clicks on the trigger; the inline input keeps focus, like the inline item row.
 - *Alternative:* `NRadioGroup` of `NRadioButton` for the cards. Rejected: a radio cannot be unselected, and the spec lets a voter take a card back.
-- *Alternative:* `NLayout` with `NLayoutSider` for the two columns. Rejected: it does not stack on a narrow container, and `NGrid responsive="self"` reacts to the room body width rather than the window.
+- *Alternative:* two columns with the items beside the table. Rejected: the table needs the full width to seat everyone in one row.
 
 ### Number rules
 
-A deck is numeric when every regular card matches `^\d+(\.\d+)?$`. The average is the mean of the numeric votes, rounded to one decimal and formatted with the panel locale. The most voted cards ignore "?" and coffee; the estimate picker starts on the single most voted card and is empty on a tie. List totals and the completed result sum the estimates of estimated items in numeric decks.
+A deck is numeric when every regular card matches `^\d+(\.\d+)?$`. The average is the mean of the numeric votes, rounded to one decimal and formatted with the panel locale. The most voted cards ignore "?" and coffee; only the most voted cards can be saved as the estimate. List totals and the completed result sum the estimates of estimated items in numeric decks.
 
 ## Risks / Trade-offs
 
@@ -224,7 +230,7 @@ Done by a person against a local abinest host after implementation; not tracked 
 
 - Empty room in `en` and `tr`: spade icon, "No sessions yet" / "Henüz oturum yok", New session and Add demo sessions. Archived empty room: neither action.
 - New session: required title, Fibonacci default, T-shirt, custom deck with too few, duplicate and 5-character values, "?" and coffee toggles, cancel.
-- As moderator: add five items in a row with Enter only, add one with a description using Ctrl/Cmd+Enter, edit an item inline and cancel another with Escape, delete an item; pick an item out of order; reveal with partial votes; distribution, most voted and average; tie leaves the picker empty; save; vote again; skip; re-vote an estimated item and see the previous estimate; interrupt a vote by picking another item; end the session and see it under Completed.
+- As moderator: add five items in a row with Enter only, add one with a description using Ctrl/Cmd+Enter, edit an item inline and cancel another with Escape, delete an item; pick an item out of order; reveal with partial votes; distribution, most voted and average; on a tie both cards lie on the table; save by selecting a card; vote again; skip; re-vote an estimated item and see the previous estimate; interrupt a vote by picking another item; end the session and see it under Completed.
 - In the demo session moderated by a fake member: not joined view, join, pick and change and take back a card, switch to observer and back, leave.
 - As moderator, make a fake voter an observer and back.
 - Completed session: no controls, estimated count and total.

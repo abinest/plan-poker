@@ -1,39 +1,28 @@
 <script setup lang="ts">
 import { usePluginI18n } from "@abinest/plugin-sdk-panel";
-import { ArrowLeftIcon } from "@lucide/vue";
-import { NButton, NFlex, NGi, NGrid, NIcon, NPageHeader, NPopconfirm, NTag, NText } from "naive-ui";
+import { ArrowLeftIcon, EyeIcon, SpadeIcon } from "@lucide/vue";
+import { NButton, NFlex, NIcon, NPopconfirm, NTag } from "naive-ui";
 import { computed, nextTick, ref } from "vue";
 
-import { type Role, type SessionView, deckCards } from "../../shared/poker-model";
+import { type Role, type SessionView } from "../../shared/poker-model";
 import { type FocusTarget, focusElement } from "../composables/focus";
-import { useDeckLabels } from "../composables/use-deck-labels";
-import { useMembers } from "../composables/use-members";
 import { type en } from "../i18n";
 import { injectRoomStore, nowIso } from "../store/room-store";
 
 import ItemList from "./ItemList.vue";
-import ParticipantList from "./ParticipantList.vue";
+import VotingPanel from "./VotingPanel.vue";
 
 const props = defineProps<{ data: SessionView; archived: boolean }>();
 const emit = defineEmits<{ back: [] }>();
 
 const i18n = usePluginI18n<typeof en>();
 const store = injectRoomStore();
-const members = useMembers();
-const { deckName, cardName } = useDeckLabels();
 
 const session = computed(() => props.data.session);
 const participant = computed(() => props.data.viewer.participant);
 const isModerator = computed(() => props.data.viewer.isModerator);
 /** Nothing can be changed in a completed session or an archived room. */
 const readonly = computed(() => session.value.status === "completed" || props.archived);
-
-const subtitle = computed(() =>
-  [
-    `${deckName(session.value.deck.preset)} (${deckCards(session.value.deck).map(cardName).join(" ")})`,
-    i18n.t("session.moderator", { name: members.name(session.value.moderatorId) }),
-  ].join(" · "),
-);
 
 function join() {
   store.dispatch({ type: "join", sessionId: session.value.id });
@@ -46,6 +35,8 @@ function leave() {
 function setRole(role: Role) {
   store.dispatch({ type: "setRole", sessionId: session.value.id, userId: store.me, role });
 }
+
+const votingPanel = ref<InstanceType<typeof VotingPanel> | null>(null);
 
 const confirmingEnd = ref(false);
 const endButton = ref<FocusTarget>(null);
@@ -74,36 +65,38 @@ function endSession() {
 </script>
 
 <template>
-  <NFlex vertical :size="20">
-    <NPageHeader>
-      <template #avatar>
-        <NButton quaternary circle :aria-label="i18n.t('session.back')" @click="emit('back')">
-          <template #icon>
-            <NIcon><ArrowLeftIcon /></NIcon>
-          </template>
-        </NButton>
-      </template>
-      <template #title>
-        <NFlex align="center" :size="8">
+  <div class="session-view">
+    <header class="session-view__header">
+      <NButton text size="small" class="session-view__back" @click="emit('back')">
+        <template #icon>
+          <NIcon><ArrowLeftIcon /></NIcon>
+        </template>
+        {{ i18n.t("session.back") }}
+      </NButton>
+
+      <div class="session-view__bar">
+        <NFlex align="center" :size="10" class="session-view__identity">
           <h2 class="session-view__title">{{ session.title }}</h2>
-          <NTag v-if="session.status === 'completed'" size="small">
+          <NTag v-if="session.status === 'completed'" size="small" round :bordered="false">
             {{ i18n.t("session.completed") }}
           </NTag>
         </NFlex>
-      </template>
-      <template #subtitle>
-        <NText depth="3">{{ subtitle }}</NText>
-      </template>
-      <template v-if="!readonly" #extra>
-        <NFlex :size="8" justify="end">
+
+        <NFlex v-if="!readonly" :size="8" align="center">
           <NButton v-if="!participant" type="primary" @click="join">
             {{ i18n.t("session.join") }}
           </NButton>
           <template v-else>
             <NButton v-if="participant.role === 'voter'" secondary @click="setRole('observer')">
+              <template #icon>
+                <NIcon><EyeIcon /></NIcon>
+              </template>
               {{ i18n.t("session.observe") }}
             </NButton>
-            <NButton v-else secondary @click="setRole('voter')">
+            <NButton v-else secondary type="primary" @click="setRole('voter')">
+              <template #icon>
+                <NIcon><SpadeIcon /></NIcon>
+              </template>
               {{ i18n.t("session.vote") }}
             </NButton>
             <NButton v-if="!isModerator" quaternary @click="leave">
@@ -117,7 +110,7 @@ function endSession() {
             @clickoutside="onConfirmToggle(false)"
           >
             <template #trigger>
-              <NButton ref="endButton" type="error" ghost>
+              <NButton ref="endButton" type="error" quaternary>
                 {{ i18n.t("session.end") }}
               </NButton>
             </template>
@@ -134,24 +127,49 @@ function endSession() {
             </template>
           </NPopconfirm>
         </NFlex>
-      </template>
-    </NPageHeader>
+      </div>
+    </header>
 
-    <NGrid responsive="self" cols="1 720:3" :x-gap="24" :y-gap="24">
-      <NGi span="1 720:1">
-        <ItemList :data="data" :readonly="readonly" />
-      </NGi>
-      <NGi span="1 720:2">
-        <!-- The active item, cards and reveal come in tasks 7.1 to 7.3. -->
-        <ParticipantList :data="data" :readonly="readonly" />
-      </NGi>
-    </NGrid>
-  </NFlex>
+    <VotingPanel ref="votingPanel" :data="data" :readonly="readonly" />
+    <ItemList :data="data" :readonly="readonly" @vote-started="votingPanel?.show()" />
+  </div>
 </template>
 
 <style scoped>
+.session-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.session-view__header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.session-view__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  width: 100%;
+}
+
+.session-view__identity {
+  min-width: 0;
+}
+
 .session-view__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 22px;
+  line-height: 1.3;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 </style>

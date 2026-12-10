@@ -9,7 +9,7 @@ A poker room only shows "No round yet", so there is nothing to try or review. Be
 - The poker room body becomes a list of voting sessions, split into active and completed, with a button to open a new session. The empty room now says "No sessions yet" instead of "No round yet".
 - A member opens a session with a title and a deck: Fibonacci, T-shirt or a custom deck, each with optional "?" and coffee cards. The member who opens it becomes its moderator. The deck cannot change after the session opens.
 - A session is open until the moderator ends it, then it is completed and read-only. There is no lobby: members can join, and the moderator can add items, at any time while the session is open.
-- Opening a session shows two columns: the items on the left, the active item with its participants and voting on the right. A back link returns to the list.
+- Opening a session shows one column: the table where members sit and vote, then the items. A back link returns to the list.
 - People in a session are voters or observers. Joining makes a member a voter. A voter can switch to observer and back. The moderator can make anyone an observer, and that person can switch back. Observers do not vote and are not counted.
 - Only the moderator adds, edits and deletes items, picks which item is voted, reveals the cards, sets the final estimate, skips an item and ends the session. Items have a title and an optional description.
 - After reveal, everyone sees the vote distribution; numeric decks also show the average. The moderator picks the final estimate, prefilled with the most voted card, or votes again.

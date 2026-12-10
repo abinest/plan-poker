@@ -69,11 +69,11 @@ The moderator MUST be able to reveal the votes of the active item once at least 
 - **THEN** the moderator cannot reveal
 
 ### Requirement: Everyone sees the vote distribution
-After reveal, every member viewing the session, observers and members who have not joined included, MUST see each card that got at least one vote, in deck order, with its vote count and the voters who picked it.
+After reveal, every member viewing the session, observers and members who have not joined included, MUST see on the table each card that got at least one vote, in deck order, with its vote count on the card. The most voted cards MUST stand out in the primary color and the others MUST be faded. Who picked which card is shown by the cards at the members' places.
 
 #### Scenario: Distribution
 - **WHEN** votes 5, 5, 8 and "?" are revealed in a Fibonacci session
-- **THEN** the distribution lists 5 with 2 votes, 8 with 1 vote and "?" with 1 vote, each with the voters' names
+- **THEN** the table shows 5 with 2 votes highlighted, then 8 and "?" faded with 1 vote each
 
 #### Scenario: Observer
 - **WHEN** an observer views a revealed item
@@ -99,19 +99,27 @@ The reveal summary MUST show the most voted card, ignoring "?" and coffee; on a 
 - **THEN** the summary shows no most voted card and no average
 
 ### Requirement: The moderator sets the final estimate
-After reveal, the moderator MUST be able to pick the final estimate from the deck's regular cards and save it. The picker MUST start on the most voted card, and MUST start empty on a tie or when there is none. Saving MUST make the item estimated with that value and leave the session with no active item.
+After reveal, the moderator MUST be able to record the final estimate by selecting any voted regular card on the table, which saves it at once; "?", coffee and cards nobody picked cannot be recorded. Saving MUST make the item estimated with that value and leave the session with no active item. When no regular card got a vote, the table MUST say that the item can only be voted again or skipped. The controls to vote again and to skip MUST be on the table, not in a separate panel.
 
-#### Scenario: Save the prefilled value
-- **WHEN** 5 is most voted and the moderator saves without changing the picker
+#### Scenario: Save the most voted card
+- **WHEN** 5 is most voted and the moderator selects it on the table
 - **THEN** the item is estimated 5 and no item is active
 
 #### Scenario: Tie
 - **WHEN** 3 and 5 tie
-- **THEN** the picker is empty and the estimate cannot be saved until the moderator picks a card
+- **THEN** both cards are highlighted and the moderator saves the one they select
+
+#### Scenario: A card with fewer votes
+- **WHEN** 5 has two votes, 8 has one and the moderator selects 8
+- **THEN** the item is estimated 8
+
+#### Scenario: Only special cards
+- **WHEN** every revealed vote is "?" or coffee
+- **THEN** there is no card to save and the moderator can vote again or skip
 
 #### Scenario: Voter view
 - **WHEN** a voter views a revealed item
-- **THEN** the voter sees the distribution and summary but no estimate picker
+- **THEN** the voter sees the cards but cannot select them, and sees no vote again or skip control
 
 ### Requirement: The moderator can vote again
 After reveal, the moderator MUST be able to vote the active item again. Its votes MUST be discarded and it MUST return to voting.

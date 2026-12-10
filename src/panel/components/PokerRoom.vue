@@ -47,4 +47,10 @@ function backToList() {
   overflow-y: auto;
   padding: 20px 24px 32px;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .poker-room {
+    scroll-behavior: smooth;
+  }
+}
 </style>
