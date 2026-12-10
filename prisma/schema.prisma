@@ -8,3 +8,102 @@ datasource db {
   provider = "postgresql"
   schemas  = ["p_plan_poker"]
 }
+
+enum DeckPreset {
+  FIBONACCI
+  TSHIRT
+  CUSTOM
+
+  @@schema("p_plan_poker")
+}
+
+enum SessionStatus {
+  OPEN
+  COMPLETED
+
+  @@schema("p_plan_poker")
+}
+
+enum ParticipantRole {
+  VOTER
+  OBSERVER
+
+  @@schema("p_plan_poker")
+}
+
+enum ItemStatus {
+  PENDING
+  VOTING
+  REVEALED
+  ESTIMATED
+  SKIPPED
+
+  @@schema("p_plan_poker")
+}
+
+model Session {
+  id           String        @id @default(cuid())
+  /// The host's room, so not a foreign key.
+  roomId       String
+  title        String
+  moderatorId  String
+  status       SessionStatus @default(OPEN)
+  deckPreset   DeckPreset
+  deckCards    String[]
+  deckQuestion Boolean
+  deckCoffee   Boolean
+  /// Raised by one on every accepted action; the update that raises it also locks the session.
+  revision     Int           @default(0)
+  createdAt    DateTime      @default(now())
+  endedAt      DateTime?
+  participants Participant[]
+  items        Item[]
+
+  @@index([roomId, createdAt])
+  @@map("sessions")
+  @@schema("p_plan_poker")
+}
+
+model Participant {
+  sessionId String
+  userId    String
+  role      ParticipantRole @default(VOTER)
+  joinedAt  DateTime        @default(now())
+  session   Session         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+  @@map("participants")
+  @@schema("p_plan_poker")
+}
+
+model Item {
+  id             String      @id @default(cuid())
+  sessionId      String
+  position       Int
+  title          String
+  description    String?
+  status         ItemStatus  @default(PENDING)
+  estimate       String?
+  /// While the item is under vote: the state it returns to when the vote is interrupted.
+  beforeStatus   ItemStatus?
+  beforeEstimate String?
+  createdAt      DateTime    @default(now())
+  session        Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  votes          Vote[]
+
+  @@unique([sessionId, position])
+  @@map("items")
+  @@schema("p_plan_poker")
+}
+
+model Vote {
+  itemId    String
+  userId    String
+  card      String
+  createdAt DateTime @default(now())
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@id([itemId, userId])
+  @@map("votes")
+  @@schema("p_plan_poker")
+}

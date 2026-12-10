@@ -71,10 +71,14 @@ async function startPlugin() {
     },
     embeds: {
       create: async () => ({ id: "embed-1" }),
-      publish: async () => undefined,
     },
     realtime: {
+      registerChannel() {
+        return;
+      },
       publish: async () => undefined,
+      kick: async () => undefined,
+      close: async () => undefined,
     },
   };
   await plugin.start(app);

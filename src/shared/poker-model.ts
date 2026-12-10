@@ -294,6 +294,13 @@ function activeItem(session: Session): Item | null {
   return session.items.find((item) => item.id === session.activeItemId) ?? null;
 }
 
+/** A member who stops voting loses their vote only while it is hidden; revealed votes stay. */
+function dropHiddenVote(session: Session, userId: string): Record<string, Card> {
+  return activeItem(session)?.status === "voting"
+    ? withoutVote(session.votes, userId)
+    : session.votes;
+}
+
 function finishActiveItem(
   session: Session,
   status: "estimated" | "skipped",
@@ -344,7 +351,7 @@ function reduceSession(
           participants: session.participants.filter(
             (participant) => participant.userId !== actorId,
           ),
-          votes: withoutVote(session.votes, actorId),
+          votes: dropHiddenVote(session, actorId),
         },
       };
     }
@@ -365,7 +372,7 @@ function reduceSession(
               : participant,
           ),
           votes:
-            action.role === "observer" ? withoutVote(session.votes, action.userId) : session.votes,
+            action.role === "observer" ? dropHiddenVote(session, action.userId) : session.votes,
         },
       };
     }

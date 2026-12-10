@@ -310,6 +310,27 @@ describe("sessions and participants", () => {
     assert.equal(session(state).votes[ANA], "3");
   });
 
+  it("keeps a revealed vote when the voter leaves or becomes an observer", () => {
+    let state = run(setup(), [[MOD, { type: "startVote", sessionId: "s1", itemId: "i1" }]]);
+    state = vote(state, [
+      [ANA, "5"],
+      [BEN, "8"],
+    ]);
+    state = run(state, [
+      [MOD, { type: "reveal", sessionId: "s1" }],
+      [ANA, { type: "leave", sessionId: "s1" }],
+      [BEN, { type: "setRole", sessionId: "s1", userId: BEN, role: "observer" }],
+    ]);
+    assert.deepEqual(viewSession(session(state), MOD).revealedVotes, { [ANA]: "5", [BEN]: "8" });
+    assert.deepEqual(
+      summarize(fib, session(state).votes).distribution.map((entry) => [entry.card, entry.count]),
+      [
+        ["5", 1],
+        ["8", 1],
+      ],
+    );
+  });
+
   it("lets the moderator set any role, and the participant switch back on their own", () => {
     let state = run(setup(), [
       [MOD, { type: "setRole", sessionId: "s1", userId: BEN, role: "observer" }],
