@@ -13,7 +13,7 @@ See proposal.md for why. Current state:
   - Room routes check that the caller can see the room. Non-`GET` requests in archived rooms are rejected with `ROOM_ARCHIVED`.
   - Room routes do not check that a `PLUGIN` room belongs to this plugin; channel subscriptions do.
   - Route paths cannot hold parameters.
-  - Publishes go to every subscriber of one channel instance. The host does not store them. Their size is limited (4096 bytes today, to be raised).
+  - Publishes go to every subscriber of one channel instance. The host does not store them. Their size is limited (64 KiB, `PLUGIN_EVENT_DATA_MAX_BYTES`).
   - The API can run clustered, with one plugin worker per instance.
 - CI has no database. Tests run with `node --test` and must not need Postgres.
 
@@ -26,7 +26,6 @@ See proposal.md for why. Current state:
 - The pure parts are testable without a database: diff, patch, privacy and error mapping.
 
 **Non-Goals:**
-- Avatar images. Participants keep the initials avatars colored by role; only names become real.
 - A UI for past revealed votes. They are stored and not shown in this change.
 - Paging the completed sessions list.
 - Cleaning up sessions of deleted rooms. The host sends no room lifecycle event.
@@ -190,7 +189,7 @@ The event name comes from the action type (see below). The shared model changes 
 
 Two channels are registered at start, both `scope: "room"` and `roomKinds: ["PLUGIN"]`, with no `authorize`:
 
-- `room` (no key): event `session.summary` with `{ sessionId, revision, summary, users }`. A summary is the whole list row of one session. The panel replaces that row when the revision is newer than the row it shows.
+- `room` (no key): event `session.summary` with `{ sessionId, revision, summary, users }`. A summary is the whole list row of one session, published only when an action changes it: a changed card or the text of an item that is not shown on the list publishes none. The panel replaces that row when the revision is newer than the row it shows.
 - `session` (key = session id): one event per action, with `{ revision, actorId, patch }`.
 
 No `authorize` is needed. The host already admits only users who can see the room, and only to rooms of this plugin. A user who subscribes with a foreign `roomId` and a session id gets an instance that this plugin never publishes to, because publishes always use the session's own `roomId`.
@@ -214,11 +213,11 @@ Patch shape:
 - `participants`: `{ upsert?, remove? }`
 - `items`: `{ upsert?, remove? }`
 - `vote`: `{ votedIds, revealedVotes }`
-- `users`: `{ [id]: { name, email } }`
+- `users`: `{ [id]: { name, email, avatarUpdatedAt } }`
 
 `vote.revealedVotes` is set only when the active item is `revealed`. Otherwise it is null. One pure function builds `vote` from the stored state, and a test asserts that no card value appears in any patch while the item is `voting`.
 
-If `publish` rejects (the payload is over the host limit), `live.ts` publishes `session.changed` with only the revision. The fallback follows the host's limit, so raising that limit needs no plugin change.
+If `publish` rejects (the payload is over the host limit), `live.ts` publishes `session.changed` with only the revision. The fallback follows the host's limit, so changing that limit needs no plugin change. A list row the host refuses is published as `session.summary` with only `sessionId` and `revision`, and the panel reloads the list.
 
 *Alternatives considered*:
 - A full public snapshot in every event. It is simpler to apply, but large sessions exceed the limit, and the user wanted patching.
@@ -243,10 +242,10 @@ flowchart TD
   F --> R2
 ```
 
-- **List.** `PokerRoom.vue` opens the `room` handle for its `roomId`, loads `GET /sessions` on `onReconnect`, and applies `session.summary` per row.
-- **Session screen.** `SessionView.vue` opens the `session` handle with `key: sessionId`. Handles opened in `setup` are released by the SDK when the component's scope is disposed, so switching rooms or sessions drops them.
-- **Store.** It keeps `{ status: "loading" | "ready" | "error", ... }` for the list and for the open session. `dispatch(action)` becomes `Promise<boolean>`. It tracks a pending key per control for the "Controls wait for the server" requirement, and shows `errors.action` on any `PluginApiError` before reloading.
-- **Names.** `useMembers` reads names from the view's `users` map and uses `me()` for "You".
+- **List.** `PokerRoom.vue` opens the `room` handle for its `roomId`, loads `GET /sessions` when it opens the room and on every `onReconnect`, and applies `session.summary` per row. The first load does not wait for the channel, so a channel that cannot be joined does not leave the screen loading.
+- **Session screen.** `SessionView.vue` opens the `session` handle with `key: sessionId`, loads the session in the same two moments, and renders `SessionBoard.vue` once it has arrived. Handles opened in `setup` are released by the SDK when the component's scope is disposed, so switching rooms or sessions drops them.
+- **Store.** It keeps `{ status: "loading" | "ready" | "error", ... }` for the list and for the open session. `dispatch(path, body, key)` posts to the action's route and returns `Promise<boolean>`; `create` is separate because it returns the new session's id. It tracks a pending key per control for the "Controls wait for the server" requirement, and shows `errors.action` on any `PluginApiError` before reloading.
+- **Names and photos.** `useMembers` reads names from the view's `users` map and uses `me()` for "You". `avatarUpdatedAt` from the same map goes to `ctx.avatarUrl`, which gives null for a member without a photo. `MemberAvatar.vue` then shows the initials, as it does when the image fails to load. The role color stays as the avatar's border.
 
 ### Mapping model errors to HTTP
 

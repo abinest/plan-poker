@@ -48,7 +48,7 @@ function screen(overrides: Partial<SessionView> = {}): SessionView {
     votedIds: [],
     myVote: null,
     revealedVotes: null,
-    users: { [MOD]: { name: "Ayşe", email: "ayse@example.com" } },
+    users: { [MOD]: { name: "Ayşe", email: "ayse@example.com", avatarUpdatedAt: null } },
     ...overrides,
   };
 }
@@ -110,7 +110,7 @@ describe("applying a patch", () => {
       42,
       {
         participants: { upsert: [{ userId: CEM, role: "voter" }] },
-        users: { [CEM]: { name: null, email: "cem@example.com" } },
+        users: { [CEM]: { name: null, email: "cem@example.com", avatarUpdatedAt: null } },
       },
       BURAK,
     );

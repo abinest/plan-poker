@@ -34,20 +34,13 @@ const seats = computed(() => {
 
 const root = ref<HTMLElement | null>(null);
 
-function setRole(participant: Participant, role: Role) {
-  const changed = store.dispatch({
-    type: "setRole",
-    sessionId: session.value.id,
-    userId: participant.userId,
-    role,
-  });
+async function setRole(participant: Participant, role: Role) {
+  const { userId } = participant;
+  const changed = await store.dispatch("/session/role", { userId, role }, `role:${userId}`);
   // The member moves to another place, so focus follows them to their new menu.
   if (changed) {
-    void nextTick(() =>
-      focusElement(
-        root.value?.querySelector(`[data-seat-menu="${CSS.escape(participant.userId)}"]`),
-      ),
-    );
+    await nextTick();
+    focusElement(root.value?.querySelector(`[data-seat-menu="${CSS.escape(userId)}"]`));
   }
 }
 </script>
@@ -69,6 +62,7 @@ function setRole(participant: Participant, role: Role) {
           :participant="participant"
           :order="order"
           :can-manage="canManage"
+          :pending="store.isPending(`role:${participant.userId}`)"
           :celebrate="celebrate"
           @set-role="(role: Role) => setRole(participant, role)"
         />

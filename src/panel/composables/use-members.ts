@@ -1,15 +1,23 @@
-import { usePluginI18n } from "@abinest/plugin-sdk-panel";
+import { usePluginContext, usePluginI18n } from "@abinest/plugin-sdk-panel";
 
 import { type en } from "../i18n";
-import { CURRENT_MEMBER_ID, demoMemberName } from "../store/demo-data";
+import { injectRoomStore } from "../store/room-store";
 
-/** Display names and initials of session members, with the current member as "You". */
+/** Display names, initials and photos of session members, with the current member as "You". */
 export function useMembers() {
   const i18n = usePluginI18n<typeof en>();
+  const store = injectRoomStore();
+  const ctx = usePluginContext();
 
+  function isMe(userId: string): boolean {
+    return userId === store.me;
+  }
+
+  /** A member without a name is shown by email. */
   function name(userId: string): string {
-    if (userId === CURRENT_MEMBER_ID) return i18n.t("members.you");
-    return demoMemberName(userId) ?? i18n.t("members.unknown");
+    if (isMe(userId)) return i18n.t("members.you");
+    const profile = store.profile(userId);
+    return profile?.name ?? profile?.email ?? i18n.t("members.unknown");
   }
 
   function initials(userId: string): string {
@@ -21,9 +29,12 @@ export function useMembers() {
       .join("");
   }
 
-  function isMe(userId: string): boolean {
-    return userId === CURRENT_MEMBER_ID;
+  /** The URL of the member's profile photo; null when they have none. */
+  function photo(userId: string): string | null {
+    const profile = store.profile(userId);
+    if (!profile) return null;
+    return ctx.avatarUrl({ id: userId, avatarUpdatedAt: profile.avatarUpdatedAt }, "thumb");
   }
 
-  return { name, initials, isMe };
+  return { name, initials, photo, isMe };
 }

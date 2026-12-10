@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { usePluginI18n } from "@abinest/plugin-sdk-panel";
 import { PlusIcon, SpadeIcon } from "@lucide/vue";
-import { NButton, NEmpty, NFlex, NH2, NH3, NIcon, NTag, NText } from "naive-ui";
+import { NButton, NEmpty, NFlex, NH2, NH3, NIcon, NTag } from "naive-ui";
 import { computed, ref } from "vue";
 
-import { type SessionView } from "../../shared/poker-model";
 import { type en } from "../i18n";
 import { injectRoomStore } from "../store/room-store";
 
@@ -20,13 +19,8 @@ const store = injectRoomStore();
 
 const showForm = ref(false);
 
-const sessions = computed(() => store.state.value.sessions);
-const active = computed(() =>
-  sessions.value
-    .filter((session) => session.status === "open")
-    .map((session) => store.view(session.id))
-    .filter((view): view is SessionView => view !== null),
-);
+const sessions = computed(() => store.list.value.sessions);
+const active = computed(() => sessions.value.filter((session) => session.status === "open"));
 const completed = computed(() =>
   sessions.value
     .filter((session) => session.status === "completed")
@@ -50,18 +44,12 @@ function onCreated(sessionId: string) {
           <NIcon><SpadeIcon /></NIcon>
         </template>
         <template v-if="!archived" #extra>
-          <NFlex vertical align="center" :size="8">
-            <NButton type="primary" @click="openForm">
-              <template #icon>
-                <NIcon><PlusIcon /></NIcon>
-              </template>
-              {{ i18n.t("sessions.new") }}
-            </NButton>
-            <NButton text type="primary" @click="store.addDemoSessions()">
-              {{ i18n.t("sessions.addDemo") }}
-            </NButton>
-            <NText depth="3" class="session-list__note">{{ i18n.t("sessions.demoNote") }}</NText>
-          </NFlex>
+          <NButton type="primary" @click="openForm">
+            <template #icon>
+              <NIcon><PlusIcon /></NIcon>
+            </template>
+            {{ i18n.t("sessions.new") }}
+          </NButton>
         </template>
       </NEmpty>
     </NFlex>
@@ -85,8 +73,8 @@ function onCreated(sessionId: string) {
           <NTag size="small" round :bordered="false">{{ active.length }}</NTag>
         </NFlex>
         <ul class="session-list__grid">
-          <li v-for="view in active" :key="view.session.id">
-            <ActiveSessionCard :data="view" @open="emit('open', view.session.id)" />
+          <li v-for="session in active" :key="session.id">
+            <ActiveSessionCard :data="session" @open="emit('open', session.id)" />
           </li>
         </ul>
       </section>
@@ -122,12 +110,6 @@ function onCreated(sessionId: string) {
 
 .session-list__empty {
   flex: 1;
-}
-
-.session-list__note {
-  max-width: 36ch;
-  text-align: center;
-  font-size: 12px;
 }
 
 .session-list__title {

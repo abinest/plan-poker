@@ -69,12 +69,17 @@ function focusPanel() {
   void nextTick(() => panel.value?.focus());
 }
 
+/** Moves focus to the panel once an action that removes its own button has succeeded. */
+async function afterAction(sent: Promise<boolean>) {
+  if (await sent) focusPanel();
+}
+
 function reveal() {
-  if (store.dispatch({ type: "reveal", sessionId: session.value.id })) focusPanel();
+  void afterAction(store.dispatch("/vote/reveal", {}));
 }
 
 function skip() {
-  if (store.dispatch({ type: "skip", sessionId: session.value.id })) focusPanel();
+  void afterAction(store.dispatch("/vote/skip", {}));
 }
 </script>
 
@@ -127,7 +132,12 @@ function skip() {
           <template v-else-if="item.status === 'voting'">
             <NText strong aria-live="polite">{{ votedCount }}</NText>
             <template v-if="canModerate">
-              <NButton type="primary" :disabled="noVotes" @click="reveal">
+              <NButton
+                type="primary"
+                :disabled="noVotes"
+                :loading="store.isPending('/vote/reveal')"
+                @click="reveal"
+              >
                 <template #icon>
                   <NIcon><EyeIcon /></NIcon>
                 </template>
@@ -136,7 +146,9 @@ function skip() {
               <NText v-if="noVotes" depth="3" class="voting-panel__hint">
                 {{ i18n.t("voting.firstVote") }}
               </NText>
-              <NButton text size="small" @click="skip">{{ i18n.t("voting.skip") }}</NButton>
+              <NButton text size="small" :loading="store.isPending('/vote/skip')" @click="skip">
+                {{ i18n.t("voting.skip") }}
+              </NButton>
             </template>
           </template>
 
@@ -146,7 +158,7 @@ function skip() {
             :data="data"
             :can-moderate="canModerate"
             :consensus="consensus"
-            @done="focusPanel"
+            @sent="afterAction"
           />
         </PokerTable>
 

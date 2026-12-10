@@ -29,13 +29,13 @@ Native to the workspace. Sessions live inside the project's own abinest room, so
 ## Capabilities and Constraints
 
 - Ships as an abinest plugin: a server entry (`src/index.ts`, code in `src/server/`), a panel entry (`src/ui.ts`, code in `src/panel/`) and the `plugin.json` manifest. Storage is Prisma on Postgres in the plugin's own schema `p_plan_poker`.
+- Sessions are stored on the server and shared live by everyone who can see the room. The server enforces the session rules, and nobody receives another member's card before reveal.
 - Panel UI uses Naive UI components with their default light and dark themes and no `themeOverrides`. Icons come from Lucide (the room type uses a spade).
 - All surfaces are Operate mode. Scanability, consistency, accessibility and familiar interaction patterns come before decorative expression.
 - Languages: English and Turkish. Every user-facing string goes through `src/panel/i18n.ts`, and a missing locale falls back to English.
 - Decks: Fibonacci, T-shirt or custom, each with optional "?" and coffee cards. A session's deck is fixed once it opens. Numeric decks show an average after reveal.
-- SDK limits: the panel SDK exposes no current user, and `UserChip` is not exported, so people are drawn with Naive UI avatars.
+- SDK limits: `UserChip` is not exported, so people are drawn with Naive UI avatars showing their profile photo, or their initials without one.
 - Rendered UI is checked by hand. Agents do not open a browser or take screenshots to sign off plugin UI.
-- The session UI runs on an in-memory demo store with fake members. The backend, persistence and realtime come in a later change.
 
 ## Brand Commitments
 

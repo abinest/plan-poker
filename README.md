@@ -2,21 +2,40 @@
 
 An abinest plugin that adds a Planning poker room type. It has:
 
-- a **server entry** (`src/index.ts`, code in `src/server/`) that registers the `poker` room type, so project admins can create Planning poker rooms in a workspace,
+- a **server entry** (`src/index.ts`, code in `src/server/`) that registers the `poker` room type, so project admins can create Planning poker rooms in a workspace, and serves the session routes and live channels,
 - a **panel entry** (`src/ui.ts`, code in `src/panel/`) that names the room type in English and Turkish and renders the room body,
-- **shared session rules** (`src/shared/poker-model.ts`) that the panel uses now and the server will use once it stores sessions,
-- **Prisma storage** in the plugin's own Postgres schema `p_plan_poker`, with no models yet.
+- **shared code** (`src/shared/`): the session rules, which the server enforces and the panel reads, and the shapes of requests, responses and live events,
+- **Prisma storage** in the plugin's own Postgres schema `p_plan_poker`: sessions, participants, items and votes.
 
 ## How a poker room works
 
 A poker room lists its voting sessions, active and completed. Any member can open a session with a title and a deck (Fibonacci, T-shirt or a custom deck, each with optional "?" and coffee cards) and becomes its moderator.
 
 - Members join a session as voters. A voter can switch to observer and back; the moderator can make anyone an observer. Observers do not vote.
+- Leaving, or becoming an observer, takes a member's card back while the item is being voted. After reveal the card stays in the result.
 - The moderator adds the items to estimate, picks which one is voted, reveals the cards, and saves the final estimate, votes again, or skips the item. An estimated item can be voted again.
 - After reveal everyone sees the vote distribution, plus the average for a numeric deck.
 - The moderator ends the session; a completed session is read-only.
 
-**Demo data for now.** Sessions live only in the member's browser tab, in memory, and are gone after a reload; other members do not see them. The current member and the other members are fake. An empty room offers "Add demo sessions" so every view can be tried. A later change stores sessions on the server and shares them in real time.
+Sessions are stored on the server and shared by everyone who can see the room. Changes reach the other members' screens without a reload, and nobody receives another member's card before reveal. Members are shown with their profile photo and their name, or their email when they have no name.
+
+## Routes and live channels
+
+Routes live under `/api/v1/ext/plan-poker`. Each one names its poker room (`roomId`), and the server checks every action with the same rules the panel shows.
+
+| Route                                               | Purpose                          |
+| --------------------------------------------------- | -------------------------------- |
+| `GET /sessions`, `GET /session`                     | The room's list and one session  |
+| `POST /session/{create,end,join,leave,role}`        | The session and its participants |
+| `POST /item/{add,edit,delete}`                      | The items to estimate            |
+| `POST /vote/{start,cast,reveal,restart,estimate,skip}` | The vote on one item          |
+
+Each `POST` answers with the caller's view of the session. After storing a change the server publishes on two channels:
+
+- `room`: `session.summary`, the session's row in the list, when that row changed.
+- `session`, one instance per session: a named event such as `vote.cast`, with a patch and the session's new revision. A screen that misses a revision, or reconnects, loads the session again.
+
+Bodies, responses and event shapes are in [`src/shared/poker-api.ts`](./src/shared/poker-api.ts).
 
 New to plugins? Start with the [quickstart](https://abinest.github.io/docs/plugins/quickstart). The [manifest reference](https://abinest.github.io/docs/plugins/manifest) describes each `plugin.json` field.
 

@@ -86,6 +86,8 @@ export interface RouteBodies {
 export interface MemberProfile {
   name: string | null;
   email: string;
+  /** Changes with the profile photo; null when the member has none. */
+  avatarUpdatedAt: string | null;
 }
 
 /** Profiles of the participants a response or event mentions, by user id. */
@@ -136,8 +138,9 @@ export type SummaryEventName = "session.summary";
 export interface SummaryEvent {
   sessionId: string;
   revision: number;
-  summary: SessionSummary;
-  users: Users;
+  /** Absent, with `users`, when the row did not fit in one publish: reload the list. */
+  summary?: SessionSummary;
+  users?: Users;
 }
 
 /** The events of a `session` channel. */

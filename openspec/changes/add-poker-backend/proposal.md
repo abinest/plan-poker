@@ -13,7 +13,7 @@ Poker sessions only exist in one member's browser tab: nobody else sees them, th
 - Actions on one session run one at a time, so votes cast at the same moment are all counted.
 - Revealed votes stay stored with their item after the estimate is saved, skipped or the session ends. Votes that were never revealed are deleted. Voting an item again replaces its stored votes.
 - **BREAKING (behavior)**: leaving a session, or becoming an observer, removes the member's vote only while the item is being voted. After reveal the vote stays in the distribution.
-- The current member is the signed-in user, and people are shown with their real names.
+- The current member is the signed-in user, and people are shown with their real names and profile photos.
 - The in-panel demo mode is removed: the fixed demo member, the fake voters and the "Add demo sessions" action.
 - The Prisma schema stops being empty: the requirement that it declares no models is removed.
 

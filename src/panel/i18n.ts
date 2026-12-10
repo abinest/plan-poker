@@ -6,8 +6,6 @@ export const en = {
     title: "Sessions",
     empty: "No sessions yet",
     new: "New session",
-    addDemo: "Add demo sessions",
-    demoNote: "Sessions are demo data: they stay in this tab and are gone after a reload.",
     active: "Active",
     completed: "Completed",
     open: "Open {title}",
@@ -153,6 +151,11 @@ export const en = {
     nothingToSave: "No card to save. Vote again or skip.",
     again: "Vote again",
   },
+  load: {
+    loading: "Loading sessions",
+    failed: "The sessions could not be loaded.",
+    retry: "Try again",
+  },
   errors: {
     action: "That did not work. Try again.",
   },
@@ -166,8 +169,6 @@ export const tr: typeof en = {
     title: "Oturumlar",
     empty: "Henüz oturum yok",
     new: "Yeni oturum",
-    addDemo: "Demo oturumları ekle",
-    demoNote: "Oturumlar demo verisidir: bu sekmede kalır, sayfa yenilenince silinir.",
     active: "Aktif",
     completed: "Tamamlanan",
     open: "{title} oturumunu aç",
@@ -312,6 +313,11 @@ export const tr: typeof en = {
     pickHint: "Tahmin olarak kaydetmek için bir kart seç.",
     nothingToSave: "Kaydedilecek kart yok. Tekrar oyla ya da atla.",
     again: "Tekrar oyla",
+  },
+  load: {
+    loading: "Oturumlar yükleniyor",
+    failed: "Oturumlar yüklenemedi.",
+    retry: "Tekrar dene",
   },
   errors: {
     action: "Bu işlem yapılamadı. Tekrar dene.",

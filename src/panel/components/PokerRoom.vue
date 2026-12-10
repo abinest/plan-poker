@@ -1,28 +1,41 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { usePluginContext } from "@abinest/plugin-sdk-panel";
+import { ref, watch } from "vue";
 
 import { provideRoomStore, useRoomStore } from "../store/room-store";
 
+import LoadState from "./LoadState.vue";
 import SessionList from "./SessionList.vue";
 import SessionView from "./SessionView.vue";
 
+import type { SummaryEvent, SummaryEventName } from "../../shared/poker-api";
+
 const props = defineProps<{ roomId: string; roomType: string; archived: boolean }>();
 
-const store = useRoomStore(() => props.roomId);
+const { realtime } = usePluginContext();
+const store = useRoomStore();
 provideRoomStore(store);
 
 type View = { kind: "list" } | { kind: "session"; id: string };
 const view = ref<View>({ kind: "list" });
 
+const SUMMARY: SummaryEventName = "session.summary";
+
 // The host may reuse this component for another poker room: start that room on its list.
 watch(
   () => props.roomId,
-  () => {
+  (roomId, _previous, onCleanup) => {
     view.value = { kind: "list" };
-  },
-);
+    store.enterRoom(roomId);
 
-const session = computed(() => (view.value.kind === "session" ? store.view(view.value.id) : null));
+    const channel = realtime.channel("room", { roomId });
+    channel.on(SUMMARY, (data) => store.receiveSummary(data as unknown as SummaryEvent));
+    // Changes made before the server accepted the subscription, or during a break, are loaded.
+    channel.onReconnect(() => store.loadList());
+    onCleanup(() => channel.release());
+  },
+  { immediate: true },
+);
 
 function openSession(sessionId: string) {
   view.value = { kind: "session", id: sessionId };
@@ -35,8 +48,22 @@ function backToList() {
 
 <template>
   <div class="poker-room">
-    <SessionList v-if="!session" :archived="archived" @open="openSession" />
-    <SessionView v-else :data="session" :archived="archived" @back="backToList" />
+    <template v-if="view.kind === 'list'">
+      <LoadState
+        v-if="store.list.value.status !== 'ready'"
+        :failed="store.list.value.status === 'error'"
+        @retry="store.loadList()"
+      />
+      <SessionList v-else :archived="archived" @open="openSession" />
+    </template>
+    <SessionView
+      v-else
+      :key="view.id"
+      :room-id="roomId"
+      :session-id="view.id"
+      :archived="archived"
+      @back="backToList"
+    />
   </div>
 </template>
 

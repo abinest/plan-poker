@@ -26,22 +26,16 @@ const pickText = computed(() =>
     : i18n.t("cards.picked", { card: cardName(props.data.myVote) }),
 );
 
+const roleKey = computed(() => `role:${store.me}`);
+
 /** Picking the marked card again takes the vote back. */
 function pick(card: Card) {
-  store.dispatch({
-    type: "castVote",
-    sessionId: session.value.id,
-    card: props.data.myVote === card ? null : card,
-  });
+  const next = props.data.myVote === card ? null : card;
+  void store.dispatch("/vote/cast", { card: next }, `card:${card}`);
 }
 
 function becomeVoter() {
-  store.dispatch({
-    type: "setRole",
-    sessionId: session.value.id,
-    userId: store.me,
-    role: "voter",
-  });
+  void store.dispatch("/session/role", { userId: store.me, role: "voter" }, roleKey.value);
 }
 </script>
 
@@ -49,7 +43,9 @@ function becomeVoter() {
   <NAlert v-if="participant?.role === 'observer'" type="info" :show-icon="false">
     <NFlex align="center" justify="space-between" :size="12">
       <NText>{{ i18n.t("cards.observing") }}</NText>
-      <NButton size="small" @click="becomeVoter">{{ i18n.t("session.vote") }}</NButton>
+      <NButton size="small" :loading="store.isPending(roleKey)" @click="becomeVoter">
+        {{ i18n.t("session.vote") }}
+      </NButton>
     </NFlex>
   </NAlert>
 
@@ -68,6 +64,7 @@ function becomeVoter() {
         :type="data.myVote === card ? 'primary' : 'default'"
         :aria-pressed="data.myVote === card"
         :aria-label="cardName(card)"
+        :loading="store.isPending(`card:${card}`)"
         @click="pick(card)"
       >
         <NIcon v-if="card === COFFEE_CARD" :size="22"><CoffeeIcon /></NIcon>

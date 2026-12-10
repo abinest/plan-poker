@@ -42,6 +42,17 @@ Each participant MUST be shown with their name, or with their email when they ha
 - **WHEN** a participant has no name and the email "cem@example.com"
 - **THEN** other members see "cem@example.com" at that place
 
+### Requirement: Members are shown with their profile photo
+A participant's avatar, at the table and on the session list, MUST show their profile photo when they have one, and their initials when they have none or the photo cannot be loaded. The avatar MUST keep the color of the participant's role.
+
+#### Scenario: Participant with a photo
+- **WHEN** Burak, who has a profile photo, joins a session
+- **THEN** other members see his photo on his avatar, in the voter color
+
+#### Scenario: Participant without a photo
+- **WHEN** a participant without a profile photo joins a session
+- **THEN** other members see that participant's initials on the avatar
+
 ### Requirement: The server checks every session action
 The server MUST apply the same session rules as the session screens, as the user who sent the request, against the stored session. It MUST reject an action the rules do not allow, change nothing, and tell the member's screen why.
 

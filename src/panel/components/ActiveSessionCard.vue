@@ -14,15 +14,17 @@ import {
 } from "naive-ui";
 import { computed } from "vue";
 
-import { type SessionView, sessionTotals } from "../../shared/poker-model";
 import { useAvatarStyle } from "../composables/use-avatar-style";
 import { useMembers } from "../composables/use-members";
 import { type en } from "../i18n";
 
+import MemberAvatar from "./MemberAvatar.vue";
 import PokerCard from "./PokerCard.vue";
 
+import type { SessionSummary } from "../../shared/poker-api";
+
 /** One open session as the list shows it: what is happening in it right now, and who is there. */
-const props = defineProps<{ data: SessionView }>();
+const props = defineProps<{ data: SessionSummary }>();
 const emit = defineEmits<{ open: [] }>();
 
 const i18n = usePluginI18n<typeof en>();
@@ -32,30 +34,27 @@ const { avatarStyle } = useAvatarStyle();
 
 const AVATAR_LIMIT = 4;
 
-const session = computed(() => props.data.session);
 const item = computed(() => props.data.activeItem);
-const totals = computed(() => sessionTotals({ ...session.value, votes: {} }));
 const progress = computed(() =>
-  totals.value.itemCount === 0
+  props.data.itemCount === 0
     ? 0
-    : Math.round((totals.value.estimatedCount / totals.value.itemCount) * 100),
+    : Math.round((props.data.estimatedCount / props.data.itemCount) * 100),
 );
 
-const voters = computed(() => session.value.participants.filter((p) => p.role === "voter"));
+const voters = computed(() => props.data.participants.filter((p) => p.role === "voter"));
 const votedCount = computed(
   () => voters.value.filter((p) => props.data.votedIds.includes(p.userId)).length,
 );
 
 /** The line for a session with no item being voted. */
 const idleText = computed(() => {
-  if (totals.value.itemCount === 0) return i18n.t("sessions.noItems");
-  const open = session.value.items.some((candidate) => candidate.status === "pending");
-  return i18n.t(open ? "sessions.waiting" : "sessions.allDone");
+  if (props.data.itemCount === 0) return i18n.t("sessions.noItems");
+  return i18n.t(props.data.pendingCount > 0 ? "sessions.waiting" : "sessions.allDone");
 });
 
 const participantsLabel = computed(() =>
   i18n.t("sessions.participantsLabel", {
-    names: session.value.participants.map((p) => members.name(p.userId)).join(", "),
+    names: props.data.participants.map((p) => members.name(p.userId)).join(", "),
   }),
 );
 </script>
@@ -67,10 +66,10 @@ const participantsLabel = computed(() =>
         <NButton
           text
           class="session-card__title"
-          :aria-label="i18n.t('sessions.open', { title: session.title })"
+          :aria-label="i18n.t('sessions.open', { title: data.title })"
           @click.stop="emit('open')"
         >
-          {{ session.title }}
+          {{ data.title }}
         </NButton>
       </NFlex>
 
@@ -103,7 +102,7 @@ const participantsLabel = computed(() =>
         <NText v-else depth="3">{{ idleText }}</NText>
       </div>
 
-      <NFlex v-if="totals.itemCount > 0" vertical :size="4">
+      <NFlex v-if="data.itemCount > 0" vertical :size="4">
         <NProgress
           type="line"
           :percentage="progress"
@@ -114,8 +113,8 @@ const participantsLabel = computed(() =>
         <NText depth="3" class="session-card__small">
           {{
             i18n.t("sessions.estimatedOf", {
-              estimated: totals.estimatedCount,
-              total: totals.itemCount,
+              estimated: data.estimatedCount,
+              total: data.itemCount,
             })
           }}
         </NText>
@@ -123,23 +122,18 @@ const participantsLabel = computed(() =>
 
       <NFlex justify="space-between" align="center" :size="8" class="session-card__footer">
         <NFlex role="group" :aria-label="participantsLabel" :size="0" :wrap="false" align="center">
-          <NAvatar
-            v-for="participant in session.participants.slice(0, AVATAR_LIMIT)"
+          <MemberAvatar
+            v-for="participant in data.participants.slice(0, AVATAR_LIMIT)"
             :key="participant.userId"
-            round
+            :user-id="participant.userId"
             :size="28"
             class="session-card__avatar"
             :style="
-              avatarStyle(
-                participant.userId === session.moderatorId ? 'moderator' : participant.role,
-              )
+              avatarStyle(participant.userId === data.moderatorId ? 'moderator' : participant.role)
             "
-            aria-hidden="true"
-          >
-            {{ members.initials(participant.userId) }}
-          </NAvatar>
+          />
           <NAvatar
-            v-if="session.participants.length > AVATAR_LIMIT"
+            v-if="data.participants.length > AVATAR_LIMIT"
             round
             :size="28"
             class="session-card__avatar"
@@ -147,7 +141,7 @@ const participantsLabel = computed(() =>
           >
             {{
               i18n.t("sessions.participantMore", {
-                count: session.participants.length - AVATAR_LIMIT,
+                count: data.participants.length - AVATAR_LIMIT,
               })
             }}
           </NAvatar>
@@ -157,7 +151,7 @@ const participantsLabel = computed(() =>
             <CrownIcon />
           </NIcon>
           <NText depth="3" class="session-card__small">
-            {{ i18n.t("session.moderator", { name: members.name(session.moderatorId) }) }}
+            {{ i18n.t("session.moderator", { name: members.name(data.moderatorId) }) }}
           </NText>
         </NFlex>
       </NFlex>

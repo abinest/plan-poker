@@ -35,7 +35,7 @@ import {
 import { type FocusTarget, focusElement } from "../composables/focus";
 import { useDeckLabels } from "../composables/use-deck-labels";
 import { type en } from "../i18n";
-import { injectRoomStore, newId } from "../store/room-store";
+import { injectRoomStore } from "../store/room-store";
 
 import PokerCard from "./PokerCard.vue";
 
@@ -65,15 +65,12 @@ const addError = ref(false);
 const addInput = ref<FocusTarget>(null);
 const addDescriptionInput = ref<FocusTarget>(null);
 
-function add() {
+async function add() {
   if (newTitle.value.trim().length === 0) {
     addError.value = true;
     return;
   }
-  const added = store.dispatch({
-    type: "addItem",
-    sessionId: session.value.id,
-    id: newId(),
+  const added = await store.dispatch("/item/add", {
     title: newTitle.value,
     description: newDescription.value,
   });
@@ -88,7 +85,7 @@ function add() {
 function onTitleEnter(event: KeyboardEvent) {
   if (event.isComposing) return;
   event.preventDefault();
-  add();
+  void add();
 }
 
 function clearTitle() {
@@ -130,14 +127,10 @@ function isRevote(item: Item): boolean {
   return item.status === "estimated" || item.status === "skipped";
 }
 
-function startVote(item: Item) {
+async function startVote(item: Item) {
   confirmingId.value = null;
   editingId.value = null;
-  const started = store.dispatch({
-    type: "startVote",
-    sessionId: session.value.id,
-    itemId: item.id,
-  });
+  const started = await store.dispatch("/vote/start", { itemId: item.id }, `start:${item.id}`);
   // The vote happens at the table above, so the screen takes the moderator there.
   if (started) emit("voteStarted");
 }
@@ -164,19 +157,15 @@ function onSelect(key: string, item: Item) {
   }
 }
 
-function saveEdit(item: Item) {
+async function saveEdit(item: Item) {
   if (editTitle.value.trim().length === 0) {
     editError.value = true;
     return;
   }
-  const saved = store.dispatch({
-    type: "editItem",
-    sessionId: session.value.id,
-    itemId: item.id,
-    title: editTitle.value,
-    description: editDescription.value,
-  });
-  if (!saved) return;
+  const body = { itemId: item.id, title: editTitle.value, description: editDescription.value };
+  const saved = await store.dispatch("/item/edit", body, `edit:${item.id}`);
+  // The member may have moved on to another row while this one was being saved.
+  if (!saved || editingId.value !== item.id) return;
   editingId.value = null;
   focusRow(item.id);
 }
@@ -184,7 +173,7 @@ function saveEdit(item: Item) {
 function onEditEnter(event: KeyboardEvent, item: Item) {
   if (event.isComposing) return;
   event.preventDefault();
-  saveEdit(item);
+  void saveEdit(item);
 }
 
 function cancelEdit(item: Item) {
@@ -204,15 +193,15 @@ function cancelDelete(item: Item) {
   focusRow(item.id);
 }
 
-function deleteItem(item: Item) {
+/** The confirmation stays, its button working, until the server answers. */
+async function deleteItem(item: Item) {
+  const deleted = await store.dispatch("/item/delete", { itemId: item.id }, `delete:${item.id}`);
+  // A second click while the request is on its way changes nothing.
+  if (store.isPending(`delete:${item.id}`) || confirmingId.value !== item.id) return;
   confirmingId.value = null;
   focusedCancel = false;
-  const deleted = store.dispatch({
-    type: "deleteItem",
-    sessionId: session.value.id,
-    itemId: item.id,
-  });
   if (deleted) void nextTick(() => focusElement(addInput.value));
+  else focusRow(item.id);
 }
 
 // #endregion
@@ -282,7 +271,12 @@ function deleteItem(item: Item) {
             />
             <NFlex justify="end" :size="8">
               <NButton size="small" @click="cancelEdit(item)">{{ i18n.t("items.cancel") }}</NButton>
-              <NButton size="small" type="primary" @click="saveEdit(item)">
+              <NButton
+                size="small"
+                type="primary"
+                :loading="store.isPending(`edit:${item.id}`)"
+                @click="saveEdit(item)"
+              >
                 {{ i18n.t("items.save") }}
               </NButton>
             </NFlex>
@@ -299,7 +293,12 @@ function deleteItem(item: Item) {
               <NButton :ref="focusDeleteCancel" size="small" @click="cancelDelete(item)">
                 {{ i18n.t("items.cancel") }}
               </NButton>
-              <NButton size="small" type="error" @click="deleteItem(item)">
+              <NButton
+                size="small"
+                type="error"
+                :loading="store.isPending(`delete:${item.id}`)"
+                @click="deleteItem(item)"
+              >
                 {{ i18n.t("items.delete") }}
               </NButton>
             </NFlex>
@@ -339,6 +338,7 @@ function deleteItem(item: Item) {
                         title: item.title,
                       })
                     "
+                    :loading="store.isPending(`start:${item.id}`)"
                     @click="startVote(item)"
                   >
                     <template #icon>
@@ -390,6 +390,7 @@ function deleteItem(item: Item) {
             <NButton
               :disabled="newTitle.trim().length === 0"
               :aria-label="i18n.t('items.add')"
+              :loading="store.isPending('/item/add')"
               @click="add"
             >
               <template #icon>
