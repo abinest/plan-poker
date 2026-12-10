@@ -35,7 +35,7 @@ Native to the workspace. Sessions live inside the project's own abinest room, so
 - Decks: Fibonacci, T-shirt or custom, each with optional "?" and coffee cards. A session's deck is fixed once it opens. Numeric decks show an average after reveal.
 - SDK limits: the panel SDK exposes no current user, and `UserChip` is not exported, so people are drawn with Naive UI avatars.
 - Rendered UI is checked by hand. Agents do not open a browser or take screenshots to sign off plugin UI.
-- In progress (`openspec/changes/add-poker-session-ui`): the session UI runs on an in-memory demo store with fake members. The backend, persistence and realtime come in a later change.
+- The session UI runs on an in-memory demo store with fake members. The backend, persistence and realtime come in a later change.
 
 ## Brand Commitments
 
