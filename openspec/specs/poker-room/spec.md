@@ -28,21 +28,6 @@ The panel MUST name the `poker` room type "Planning poker" in English and "Planl
 - **WHEN** the panel locale is `tr` and a poker room type or room is shown
 - **THEN** its name is "Planlama pokeri" with a spade icon
 
-### Requirement: The plugin schema declares no models
-The Prisma schema of plan-poker MUST declare no models, enums or relations, so the `PlanPokerEntry` model is removed. This change MUST NOT add a migration and MUST NOT add data SQL or a backfill. The plugin MUST keep its own database schema `p_plan_poker`, `"storage": true` and the migration run at start.
-
-#### Scenario: Schema is empty
-- **WHEN** the Prisma schema for this change is generated
-- **THEN** it declares the `p_plan_poker` schema and no model, enum or relation
-
-#### Scenario: No migration is added
-- **WHEN** the change is complete
-- **THEN** `prisma/migrations` holds only `migration_lock.toml` and no migration SQL file is added
-
-#### Scenario: Storage stays enabled
-- **WHEN** the plugin manifest is read
-- **THEN** `storage` is `true`
-
 ### Requirement: A poker room opens empty
 When a member opens a poker room that has no sessions, the body below the host header MUST show a spade icon and one line saying that there are no sessions yet: "No sessions yet" in English and "Henüz oturum yok" in Turkish, with an action to open a new session. Opening the room MUST NOT store anything on the server. An archived room MUST show the same body without the action.
 

@@ -1,122 +1,259 @@
 /**
- * In-panel session store: one `RoomState` per room for this page load, changed only through the
- * pure `reduce` of the shared model. The backend change replaces `dispatch` with plugin API calls
- * and refreshes the state from realtime events; components keep using the same functions.
+ * The panel's state of one poker room: the session list and the open session, loaded from the
+ * plugin's routes and kept in step by its live events. Create it in the room renderer; the
+ * components below inject it.
  */
-import { usePluginI18n } from "@abinest/plugin-sdk-panel";
+import { PluginApiError, usePluginContext, usePluginI18n } from "@abinest/plugin-sdk-panel";
 import { useMessage } from "naive-ui";
-import {
-  type ComputedRef,
-  type InjectionKey,
-  type ShallowRef,
-  computed,
-  inject,
-  provide,
-  shallowRef,
-} from "vue";
+import { type InjectionKey, type Ref, inject, provide, shallowRef } from "vue";
 
-import {
-  type Action,
-  type RoomState,
-  type SessionView,
-  emptyRoomState,
-  reduce,
-  viewSession,
-} from "../../shared/poker-model";
+import { applyPatch, decideUpdate } from "../../shared/poker-sync";
 import { type en } from "../i18n";
 
-import { CURRENT_MEMBER_ID, addDemoSessions, fakeVoteActions, fakeVotersFor } from "./demo-data";
+import type {
+  MemberProfile,
+  RouteBodies,
+  SessionEvent,
+  SessionList,
+  SessionSummary,
+  SessionView,
+  SummaryEvent,
+  Users,
+} from "../../shared/poker-api";
+import type { Deck } from "../../shared/poker-model";
 
-const rooms = new Map<string, ShallowRef<RoomState>>();
+export type LoadStatus = "loading" | "ready" | "error";
 
-function roomRef(roomId: string): ShallowRef<RoomState> {
-  let state = rooms.get(roomId);
-  if (!state) {
-    state = shallowRef(emptyRoomState());
-    rooms.set(roomId, state);
-  }
-  return state;
+export interface ListState {
+  status: LoadStatus;
+  /** Newest session first. */
+  sessions: SessionSummary[];
+  users: Users;
 }
 
-/** A new id for a session or item. */
-export function newId(): string {
-  return crypto.randomUUID();
+export interface SessionState {
+  id: string;
+  status: LoadStatus;
+  /** Null until the first load answers. */
+  view: SessionView | null;
 }
 
-/** The current time as the model stores it. */
-export function nowIso(): string {
-  return new Date().toISOString();
-}
+/** The actions on the open session, by route. */
+export type ActionPath = Exclude<keyof RouteBodies, "/session/create">;
+/** What a component states about an action; the store knows the room and the session. */
+export type ActionBody<P extends ActionPath> = Omit<RouteBodies[P], "roomId" | "sessionId">;
 
 export interface RoomStore {
-  /** The room's sessions, newest first. */
-  state: ComputedRef<RoomState>;
+  list: Readonly<Ref<ListState>>;
+  /** The open session; null on the list. */
+  session: Readonly<Ref<SessionState | null>>;
   /** The current member's user id. */
-  me: string;
-  /** What the current member may see of one session; null for an unknown id. */
-  view(sessionId: string): SessionView | null;
-  /** Applies an action as the current member; false, with an error message shown, when the model rejects it. */
-  dispatch(action: Action): boolean;
-  /** Adds the demo sessions to the room. */
-  addDemoSessions(): void;
+  readonly me: string;
+  /** The profile of a member the list or the open session mentions. */
+  profile(userId: string): MemberProfile | undefined;
+  /** Forgets the previous room and loads this one's list. */
+  enterRoom(roomId: string): void;
+  loadList(): Promise<void>;
+  /** Applies one `session.summary` event. */
+  receiveSummary(event: SummaryEvent): void;
+  openSession(sessionId: string): void;
+  closeSession(sessionId: string): void;
+  loadSession(): Promise<void>;
+  /** Applies one event of the open session's channel. */
+  receive(event: SessionEvent): void;
+  /**
+   * Posts an action on the open session. False when it was refused, with an error message shown, or
+   * when the control `key` names is still waiting for its previous request.
+   */
+  dispatch<P extends ActionPath>(path: P, body: ActionBody<P>, key?: string): Promise<boolean>;
+  /** Opens a new session and returns its id; null when that failed. */
+  create(title: string, deck: Deck): Promise<string | null>;
+  /** Whether the request of the control `key` names is still on its way. */
+  isPending(key: string): boolean;
 }
 
-function apply(state: RoomState, actorId: string, action: Action): RoomState | null {
-  const result = reduce(state, actorId, action);
-  if (!result.ok) {
-    console.warn(`[plan-poker] ${action.type} rejected: ${result.error}`, action);
-    return null;
-  }
-  return result.state;
+/** The loading of the open session. `asked` counts requests, so one made during a load repeats it. */
+interface OpenSession {
+  id: string;
+  loading: boolean;
+  asked: number;
 }
 
-/** Fake members react the way the demo needs: join new sessions and vote when a vote opens. */
-function afterDemoAction(state: RoomState, action: Action): RoomState {
-  let next = state;
-  if (action.type === "createSession") {
-    for (const userId of fakeVotersFor(action.id)) {
-      next = apply(next, userId, { type: "join", sessionId: action.id }) ?? next;
-    }
-  }
-  if (action.type === "startVote" || action.type === "revote") {
-    const session = next.sessions.find((candidate) => candidate.id === action.sessionId);
-    for (const [userId, vote] of session ? fakeVoteActions(session) : []) {
-      next = apply(next, userId, vote) ?? next;
-    }
-  }
-  return next;
-}
-
-/**
- * The store of the room `roomId()` returns. Call it in a component's `setup`; it follows the
- * room when the host reuses the component for another room.
- */
-export function useRoomStore(roomId: () => string): RoomStore {
+export function useRoomStore(): RoomStore {
+  const ctx = usePluginContext();
+  const { api } = ctx;
   const message = useMessage();
   const i18n = usePluginI18n<typeof en>();
-  const state = computed(() => roomRef(roomId()).value);
+
+  const list = shallowRef<ListState>({ status: "loading", sessions: [], users: {} });
+  const session = shallowRef<SessionState | null>(null);
+  const pending = shallowRef<ReadonlySet<string>>(new Set());
+
+  /** A new object per room and per opened session: answers for an earlier one are dropped. */
+  let room = { id: "" };
+  let open: OpenSession | null = null;
+
+  const me = () => ctx.me()?.id ?? "";
+
+  /** Adds rows and users to the list; a row only replaces an older revision of itself. */
+  function mergeList(rows: SessionSummary[], users: Users, status: LoadStatus) {
+    const byId = new Map(list.value.sessions.map((row) => [row.id, row]));
+    for (const row of rows) {
+      const shown = byId.get(row.id);
+      if (!shown || row.revision > shown.revision) byId.set(row.id, row);
+    }
+    list.value = {
+      status,
+      sessions: [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      users: { ...list.value.users, ...users },
+    };
+  }
+
+  async function loadList() {
+    const asked = room;
+    if (list.value.status === "error") list.value = { ...list.value, status: "loading" };
+    try {
+      const loaded = await api.get<SessionList>("/sessions", { roomId: asked.id });
+      if (asked === room) mergeList(loaded.sessions, loaded.users, "ready");
+    } catch (error) {
+      console.warn("[plan-poker] loading the sessions failed", error);
+      // A list already shown stays; the next event or reconnect loads it again.
+      if (asked === room && list.value.status !== "ready") {
+        list.value = { ...list.value, status: "error" };
+      }
+    }
+  }
+
+  /** Shows the view unless a newer revision of it is already shown. */
+  function show(target: OpenSession, view: SessionView) {
+    const state = session.value;
+    if (target !== open || !state) return;
+    if (state.view && view.revision < state.view.revision) return;
+    session.value = { id: target.id, status: "ready", view };
+  }
+
+  async function loadSession() {
+    const target = open;
+    if (!target) return;
+    target.asked += 1;
+    if (target.loading) return;
+    target.loading = true;
+    if (session.value?.status === "error") session.value = { ...session.value, status: "loading" };
+    let answered: number;
+    do {
+      answered = target.asked;
+      try {
+        const query = { roomId: room.id, sessionId: target.id };
+        show(target, await api.get<SessionView>("/session", query));
+      } catch (error) {
+        console.warn("[plan-poker] loading the session failed", error);
+        if (target === open && session.value && !session.value.view) {
+          session.value = { ...session.value, status: "error" };
+        }
+      }
+    } while (target === open && answered !== target.asked);
+    target.loading = false;
+  }
+
+  function setPending(key: string, waiting: boolean) {
+    const next = new Set(pending.value);
+    if (waiting) next.add(key);
+    else next.delete(key);
+    pending.value = next;
+  }
+
+  /** Runs one request for the control `key` names, with the error message when it is refused. */
+  async function send<T>(key: string, request: () => Promise<T>): Promise<T | null> {
+    if (pending.value.has(key)) return null;
+    setPending(key, true);
+    try {
+      return await request();
+    } catch (error) {
+      if (!(error instanceof PluginApiError)) throw error;
+      console.warn("[plan-poker] action refused", error.status, error.pluginCode ?? error.code);
+      message.error(i18n.t("errors.action"));
+      return null;
+    } finally {
+      setPending(key, false);
+    }
+  }
 
   return {
-    state,
-    me: CURRENT_MEMBER_ID,
-    view(sessionId) {
-      const session = state.value.sessions.find((candidate) => candidate.id === sessionId);
-      return session ? viewSession(session, CURRENT_MEMBER_ID) : null;
+    list,
+    session,
+    get me() {
+      return me();
     },
-    dispatch(action) {
-      const ref = roomRef(roomId());
-      const next = apply(ref.value, CURRENT_MEMBER_ID, action);
-      if (next === null) {
-        message.error(i18n.t("errors.action"));
-        return false;
+    profile: (userId) => session.value?.view?.users[userId] ?? list.value.users[userId],
+    enterRoom(roomId) {
+      room = { id: roomId };
+      open = null;
+      session.value = null;
+      pending.value = new Set();
+      list.value = { status: "loading", sessions: [], users: {} };
+      void loadList();
+    },
+    loadList,
+    receiveSummary(event) {
+      if (event.summary) {
+        mergeList([event.summary], event.users ?? {}, list.value.status);
+        return;
       }
-      ref.value = afterDemoAction(next, action);
+      const shown = list.value.sessions.find((row) => row.id === event.sessionId);
+      if (!shown || event.revision > shown.revision) void loadList();
+    },
+    openSession(sessionId) {
+      open = { id: sessionId, loading: false, asked: 0 };
+      session.value = { id: sessionId, status: "loading", view: null };
+      void loadSession();
+    },
+    closeSession(sessionId) {
+      if (open?.id !== sessionId) return;
+      open = null;
+      session.value = null;
+    },
+    loadSession,
+    receive(event) {
+      const view = session.value?.view;
+      if (!view) {
+        // The load on its way may not have this change yet.
+        if (open) open.asked += 1;
+        return;
+      }
+      const decision = decideUpdate(view.revision, event, me());
+      if (decision === "reload") {
+        void loadSession();
+      } else if (decision === "apply" && event.patch && open) {
+        show(open, applyPatch(view, event.revision, event.patch, me()));
+      }
+    },
+    async dispatch(path, body, key = path) {
+      const target = open;
+      if (!target) return false;
+      const view = await send(key, async () => {
+        try {
+          return await api.post<SessionView>(path, {
+            ...body,
+            roomId: room.id,
+            sessionId: target.id,
+          });
+        } catch (error) {
+          // The screen may be behind the server, which is why it refused: load it again.
+          void loadSession();
+          throw error;
+        }
+      });
+      if (!view) return false;
+      show(target, view);
       return true;
     },
-    addDemoSessions() {
-      const ref = roomRef(roomId());
-      ref.value = addDemoSessions(ref.value, newId());
+    async create(title, deck) {
+      const view = await send("create", () =>
+        api.post<SessionView>("/session/create", { roomId: room.id, title, deck }),
+      );
+      return view?.session.id ?? null;
     },
+    isPending: (key) => pending.value.has(key),
   };
 }
 

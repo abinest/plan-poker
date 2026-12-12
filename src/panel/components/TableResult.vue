@@ -22,7 +22,8 @@ const props = defineProps<{
   /** The card every vote agrees on, if they do. */
   consensus: Card | null;
 }>();
-const emit = defineEmits<{ done: [] }>();
+/** An action was sent. The parent waits for it: the answer may remove this component first. */
+const emit = defineEmits<{ sent: [result: Promise<boolean>] }>();
 
 const i18n = usePluginI18n<typeof en>();
 const store = injectRoomStore();
@@ -52,15 +53,15 @@ const anyToSave = computed(() => summary.value.distribution.some((entry) => canS
 const delay = computed(() => `${Math.min(session.value.participants.length * 90, 720) + 150}ms`);
 
 function save(card: Card) {
-  if (store.dispatch({ type: "saveEstimate", sessionId: session.value.id, card })) emit("done");
+  emit("sent", store.dispatch("/vote/estimate", { card }, `estimate:${card}`));
 }
 
 function voteAgain() {
-  if (store.dispatch({ type: "revote", sessionId: session.value.id })) emit("done");
+  emit("sent", store.dispatch("/vote/restart", {}));
 }
 
 function skip() {
-  if (store.dispatch({ type: "skip", sessionId: session.value.id })) emit("done");
+  emit("sent", store.dispatch("/vote/skip", {}));
 }
 </script>
 
@@ -85,6 +86,7 @@ function skip() {
           v-if="canModerate && canSave(entry.card)"
           text
           class="table-result__pick"
+          :loading="store.isPending(`estimate:${entry.card}`)"
           :aria-label="
             i18n.t('reveal.saveCard', { card: cardName(entry.card), votes: votes(entry.count) })
           "
@@ -114,13 +116,20 @@ function skip() {
     <NText v-if="average !== null" depth="2"> {{ i18n.t("reveal.average") }}: {{ average }} </NText>
 
     <NFlex v-if="canModerate" justify="center" :size="8">
-      <NButton size="small" secondary @click="voteAgain">
+      <NButton
+        size="small"
+        secondary
+        :loading="store.isPending('/vote/restart')"
+        @click="voteAgain"
+      >
         <template #icon>
           <NIcon><RotateCcwIcon /></NIcon>
         </template>
         {{ i18n.t("reveal.again") }}
       </NButton>
-      <NButton size="small" quaternary @click="skip">{{ i18n.t("voting.skip") }}</NButton>
+      <NButton size="small" quaternary :loading="store.isPending('/vote/skip')" @click="skip">
+        {{ i18n.t("voting.skip") }}
+      </NButton>
     </NFlex>
   </div>
 </template>

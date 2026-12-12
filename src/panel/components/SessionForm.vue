@@ -30,7 +30,7 @@ import {
 } from "../../shared/poker-model";
 import { useDeckLabels } from "../composables/use-deck-labels";
 import { type en } from "../i18n";
-import { injectRoomStore, newId, nowIso } from "../store/room-store";
+import { injectRoomStore } from "../store/room-store";
 
 import PokerCard from "./PokerCard.vue";
 
@@ -106,18 +106,11 @@ function removeCard(card: string) {
   customCards.value = customCards.value.filter((candidate) => candidate !== card);
 }
 
-function submit() {
+async function submit() {
   submitted.value = true;
   if (titleMissing.value || deckError.value) return;
-  const id = newId();
-  const created = store.dispatch({
-    type: "createSession",
-    id,
-    title: title.value,
-    deck: deck.value,
-    now: nowIso(),
-  });
-  if (!created) return;
+  const id = await store.create(title.value, deck.value);
+  if (id === null) return;
   show.value = false;
   emit("created", id);
 }
@@ -237,7 +230,9 @@ function submit() {
     <template #footer>
       <NFlex justify="end" :size="8">
         <NButton @click="show = false">{{ i18n.t("form.cancel") }}</NButton>
-        <NButton type="primary" @click="submit">{{ i18n.t("form.submit") }}</NButton>
+        <NButton type="primary" :loading="store.isPending('create')" @click="submit">
+          {{ i18n.t("form.submit") }}
+        </NButton>
       </NFlex>
     </template>
   </NModal>

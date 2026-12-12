@@ -4,12 +4,13 @@ import { ChevronRightIcon } from "@lucide/vue";
 import { NButton, NIcon, NTable, NText, useThemeVars } from "naive-ui";
 import { computed } from "vue";
 
-import { type Session, sessionTotals } from "../../shared/poker-model";
 import { useDeckLabels } from "../composables/use-deck-labels";
 import { type en } from "../i18n";
 
+import type { SessionSummary } from "../../shared/poker-api";
+
 /** Past sessions as an aligned table; on a narrow room each row stacks with labelled values. */
-const props = defineProps<{ sessions: Session[] }>();
+const props = defineProps<{ sessions: SessionSummary[] }>();
 const emit = defineEmits<{ open: [sessionId: string] }>();
 
 const i18n = usePluginI18n<typeof en>();
@@ -21,17 +22,14 @@ const dateFormat = computed(
 );
 
 const rows = computed(() =>
-  props.sessions.map((session) => {
-    const totals = sessionTotals(session);
-    return {
-      id: session.id,
-      title: session.title,
-      deck: deckName(session.deck.preset),
-      items: totals.itemCount,
-      total: totals.total,
-      ended: session.endedAt ? dateFormat.value.format(new Date(session.endedAt)) : "",
-    };
-  }),
+  props.sessions.map((session) => ({
+    id: session.id,
+    title: session.title,
+    deck: deckName(session.deck),
+    items: session.itemCount,
+    total: session.total,
+    ended: session.endedAt ? dateFormat.value.format(new Date(session.endedAt)) : "",
+  })),
 );
 </script>
 

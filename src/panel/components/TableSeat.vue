@@ -2,7 +2,6 @@
 import { usePluginI18n } from "@abinest/plugin-sdk-panel";
 import { CrownIcon, EllipsisIcon, EyeIcon } from "@lucide/vue";
 import {
-  NAvatar,
   NButton,
   NDropdown,
   type DropdownOption,
@@ -19,6 +18,7 @@ import { useDeckLabels } from "../composables/use-deck-labels";
 import { useMembers } from "../composables/use-members";
 import { type en } from "../i18n";
 
+import MemberAvatar from "./MemberAvatar.vue";
 import PokerCard from "./PokerCard.vue";
 
 /**
@@ -32,6 +32,8 @@ const props = defineProps<{
   /** Place in the row; the cards are dealt and turned in this order. */
   order: number;
   canManage: boolean;
+  /** A change of this member's role is on its way. */
+  pending?: boolean;
   /** Everyone picked the same card. */
   celebrate?: boolean;
 }>();
@@ -95,9 +97,7 @@ const options = computed<DropdownOption[]>(() =>
   <li class="table-seat">
     <div class="table-seat__person">
       <span class="table-seat__avatar">
-        <NAvatar round size="large" :style="avatarStyle(avatarRole)">
-          <span aria-hidden="true">{{ members.initials(userId) }}</span>
-        </NAvatar>
+        <MemberAvatar :user-id="userId" size="large" :style="avatarStyle(avatarRole)" />
         <NDropdown
           v-if="hasMenu"
           trigger="click"
@@ -108,6 +108,7 @@ const options = computed<DropdownOption[]>(() =>
             circle
             size="tiny"
             class="table-seat__menu"
+            :loading="pending"
             :data-seat-menu="userId"
             :aria-label="i18n.t('participants.actions', { name })"
           >
