@@ -19,6 +19,8 @@ A poker room lists its voting sessions, active and completed. Any member can ope
 
 Sessions are stored on the server and shared by everyone who can see the room. Changes reach the other members' screens without a reload, and nobody receives another member's card before reveal. Members are shown with their profile photo and their name, or their email when they have no name.
 
+Each session has its own link: the room URL with `?session=<id>`. Opening a session, opening a new one and the back link add a browser history entry, so a reload keeps the open session, the back and forward buttons move between the list and sessions, and a copied link opens the same session for any member who can see the room. A link to a session that does not exist in that room, such as one from another room, shows "Session not found" with a way back to the list.
+
 ## Routes and live channels
 
 Routes live under `/api/v1/ext/plan-poker`. Each one names its poker room (`roomId`), and the server checks every action with the same rules the panel shows.

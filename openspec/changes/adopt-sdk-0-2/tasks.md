@@ -23,23 +23,23 @@
 
 ## 5. Not-found state in the store and session screen
 
-- [ ] 5.1 In `src/panel/store/room-store.ts`, add `"not-found"` to the session status, and in `loadSession` set it, dropping any shown view, when `isSessionMissing(error)` is true; every other failure keeps today's `error` handling; verify `pnpm typecheck` passes
-- [ ] 5.2 Add `src/panel/components/SessionNotFound.vue`: a Naive UI `NEmpty` with the not-found text and a button with the existing back text that emits `back`; add `session.notFound` texts to `en` ("Session not found") and `tr` ("Oturum bulunamadı") in `src/panel/i18n.ts`; verify `pnpm typecheck` and `pnpm lint` pass
-- [ ] 5.3 In `src/panel/components/SessionView.vue`, show `SessionNotFound` when the status is `not-found` and `LoadState` with retry only for `loading` and `error`; its `back` emits the view's own `back`; verify `pnpm typecheck` passes
+- [x] 5.1 In `src/panel/store/room-store.ts`, add `"not-found"` to the session status, and in `loadSession` set it, dropping any shown view, when `isSessionMissing(error)` is true; every other failure keeps today's `error` handling; verify `pnpm typecheck` passes
+- [x] 5.2 Add `src/panel/components/SessionNotFound.vue`: a Naive UI `NEmpty` with the not-found text and a button with the existing back text that emits `back`; add `session.notFound` texts to `en` ("Session not found") and `tr` ("Oturum bulunamadı") in `src/panel/i18n.ts`; verify `pnpm typecheck` and `pnpm lint` pass
+- [x] 5.3 In `src/panel/components/SessionView.vue`, show `SessionNotFound` when the status is `not-found` and `LoadState` with retry only for `loading` and `error`; its `back` emits the view's own `back`; verify `pnpm typecheck` passes
 
 ## 6. Session links in the room
 
-- [ ] 6.1 In `src/panel/components/PokerRoom.vue`, declare the `query: PanelRoomQuery` prop, replace the `view` ref with a `computed` from `sessionFromQuery(props.query)`, and route opening a row, opening a new session, the back link and the not-found action through one `open(sessionId | null)` that calls `ctx.navigation.openRoom(props.roomId, { query: sessionQuery(sessionId) })`, as in design.md (The URL is the only state for the open session); verify `pnpm typecheck` passes and the component holds no other state for the shown screen
-- [ ] 6.2 In the same component, keep the `roomId` watcher for entering the room and the `room` channel, but stop it resetting the screen to the list (design.md, Room switch follows the target room's query); verify `pnpm typecheck` and `pnpm lint` pass
-- [ ] 6.3 In `README.md`, under "How a poker room works", add that each session has its own link (`?session=<id>`) that survives a reload and works with back and forward, and that a link to a missing session says so; verify the text matches the `poker-session` delta spec
+- [x] 6.1 In `src/panel/components/PokerRoom.vue`, declare the `query: PanelRoomQuery` prop, replace the `view` ref with a `computed` from `sessionFromQuery(props.query)`, and route opening a row, opening a new session, the back link and the not-found action through one `open(sessionId | null)` that calls `ctx.navigation.openRoom(props.roomId, { query: sessionQuery(sessionId) })`, as in design.md (The URL is the only state for the open session); verify `pnpm typecheck` passes and the component holds no other state for the shown screen
+- [x] 6.2 In the same component, keep the `roomId` watcher for entering the room and the `room` channel, but stop it resetting the screen to the list (design.md, Room switch follows the target room's query); verify `pnpm typecheck` and `pnpm lint` pass
+- [x] 6.3 In `README.md`, under "How a poker room works", add that each session has its own link (`?session=<id>`) that survives a reload and works with back and forward, and that a link to a missing session says so; verify the text matches the `poker-session` delta spec
 
 ## 7. Changeset
 
-- [ ] 7.1 Add `.changeset/adopt-sdk-0-2.md` with a `minor` bump for `plan-poker`: requires abinest 0.2.0 or later, adds the plugins-page listing (own icon, placeholder screenshot), session links with back/forward and reload, and the "Session not found" state; verify `pnpm changeset status` lists it
+- [x] 7.1 Add `.changeset/adopt-sdk-0-2.md` with a `minor` bump for `plan-poker`: requires abinest 0.2.0 or later, adds the plugins-page listing (own icon, placeholder screenshot), session links with back/forward and reload, and the "Session not found" state; verify `pnpm changeset status` lists it
 
 ## 8. Verification
 
-- [ ] 8.1 Verify `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm exec abinest pack --out out` all pass, and `openspec validate adopt-sdk-0-2 --strict` passes
+- [x] 8.1 Verify `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm exec abinest pack --out out` all pass, and `openspec validate adopt-sdk-0-2 --strict` passes
 
 ## 9. Pull request
 

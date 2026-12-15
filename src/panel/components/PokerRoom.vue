@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { usePluginContext } from "@abinest/plugin-sdk-panel";
-import { ref, watch } from "vue";
+import { usePluginContext, type PanelRoomQuery } from "@abinest/plugin-sdk-panel";
+import { computed, watch } from "vue";
 
+import { sessionFromQuery, sessionQuery } from "../store/room-link";
 import { provideRoomStore, useRoomStore } from "../store/room-store";
 
 import LoadState from "./LoadState.vue";
@@ -10,22 +11,27 @@ import SessionView from "./SessionView.vue";
 
 import type { SummaryEvent, SummaryEventName } from "../../shared/poker-api";
 
-const props = defineProps<{ roomId: string; roomType: string; archived: boolean }>();
+const props = defineProps<{
+  roomId: string;
+  roomType: string;
+  archived: boolean;
+  /** The room's URL query; `session` names the open session, and without it the list shows. */
+  query: PanelRoomQuery;
+}>();
 
-const { realtime } = usePluginContext();
+const { realtime, navigation } = usePluginContext();
 const store = useRoomStore();
 provideRoomStore(store);
 
-type View = { kind: "list" } | { kind: "session"; id: string };
-const view = ref<View>({ kind: "list" });
+/** The URL is the only record of the open session, so reload, links and back all agree. */
+const sessionId = computed(() => sessionFromQuery(props.query));
 
 const SUMMARY: SummaryEventName = "session.summary";
 
-// The host may reuse this component for another poker room: start that room on its list.
+// The host may reuse this component for another poker room; the screen follows that room's URL.
 watch(
   () => props.roomId,
   (roomId, _previous, onCleanup) => {
-    view.value = { kind: "list" };
     store.enterRoom(roomId);
 
     const channel = realtime.channel("room", { roomId });
@@ -37,32 +43,29 @@ watch(
   { immediate: true },
 );
 
-function openSession(sessionId: string) {
-  view.value = { kind: "session", id: sessionId };
-}
-
-function backToList() {
-  view.value = { kind: "list" };
+/** Opens a session, or the list for null, as a new history entry. */
+function open(id: string | null) {
+  navigation.openRoom(props.roomId, { query: sessionQuery(id) });
 }
 </script>
 
 <template>
   <div class="poker-room">
-    <template v-if="view.kind === 'list'">
+    <template v-if="sessionId === null">
       <LoadState
         v-if="store.list.value.status !== 'ready'"
         :failed="store.list.value.status === 'error'"
         @retry="store.loadList()"
       />
-      <SessionList v-else :archived="archived" @open="openSession" />
+      <SessionList v-else :archived="archived" @open="open" />
     </template>
     <SessionView
       v-else
-      :key="view.id"
+      :key="`${roomId}:${sessionId}`"
       :room-id="roomId"
-      :session-id="view.id"
+      :session-id="sessionId"
       :archived="archived"
-      @back="backToList"
+      @back="open(null)"
     />
   </div>
 </template>
