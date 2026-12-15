@@ -92,14 +92,14 @@ All five `@abinest/*` packages go to `^0.2.0`. `eslint-config` and `tsconfig` 0.
 ## Risks / Trade-offs
 
 - [The published 0.2.0 differs from the linked checkout] → Since the release commit, the checkout changed only zod in those packages. Typecheck, tests and build run against the registry install before anything else changes.
-- [A placeholder screenshot reaches the registry] → The README and the changeset note that the screenshot is a placeholder, and the plugin is not listed in the registry until it is replaced.
-- [Older hosts refuse the new release] → Intended. The plugin needs 0.2.0 for plugin rooms and channels, and a 0.1.0 host could not run it anyway.
+- [A placeholder screenshot reaches the registry] → The README and the changelog note that the screenshot is a placeholder, and the plugin is not listed in the registry until it is replaced.
+- [Older hosts refuse the plugin] → Intended. The plugin needs 0.2.0 for plugin rooms and channels, and a 0.1.0 host could not run it anyway.
 - [Navigation is more history entries than before] → Each step is a user action, the same as following links in the host. Back and forward behave as expected.
 - [A session deleted while someone views it] → Sessions are not deleted today. If they ever are, a reload after `session.changed` lands on the not-found state, which is the right outcome.
 
 ## Migration Plan
 
-No data or host migration. Ship as a minor release of the plugin. Hosts on 0.1.0 keep the previous plugin release, because the new one declares `engines.core ^0.2.0`. To roll back, install the previous release on the host.
+No data or host migration. The plugin has no earlier release: this change is part of the initial release, 0.1.0, so there is no version bump and no changeset. `CHANGELOG.md` carries a hand-written 0.1.0 entry, which the registry takes from the repository at the release tag. Hosts older than 0.2.0 cannot install the plugin, because it declares `engines.core ^0.2.0`. To roll back, disable or uninstall the plugin on the host.
 
 ## Manual verification
 

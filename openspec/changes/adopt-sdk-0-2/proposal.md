@@ -34,4 +34,4 @@ None.
 - Server: none. `GET /session` already answers `404 SESSION_NOT_FOUND` for a session outside the requested room.
 - Docs: README gains the listing information and the session link.
 - CI: install, typecheck, tests, build and `abinest pack` pass again.
-- A changeset is needed: the manifest, engines and panel behavior change.
+- No changeset: the plugin has never been released, so this change is part of the initial release, 0.1.0, and `CHANGELOG.md` gets a hand-written entry for it.

@@ -33,9 +33,9 @@
 - [x] 6.2 In the same component, keep the `roomId` watcher for entering the room and the `room` channel, but stop it resetting the screen to the list (design.md, Room switch follows the target room's query); verify `pnpm typecheck` and `pnpm lint` pass
 - [x] 6.3 In `README.md`, under "How a poker room works", add that each session has its own link (`?session=<id>`) that survives a reload and works with back and forward, and that a link to a missing session says so; verify the text matches the `poker-session` delta spec
 
-## 7. Changeset
+## 7. Changelog
 
-- [x] 7.1 Add `.changeset/adopt-sdk-0-2.md` with a `minor` bump for `plan-poker`: requires abinest 0.2.0 or later, adds the plugins-page listing (own icon, placeholder screenshot), session links with back/forward and reload, and the "Session not found" state; verify `pnpm changeset status` lists it
+- [x] 7.1 Replace the pending changesets with a hand-written `0.1.0` entry in `CHANGELOG.md`, since the plugin has never been released: initial release with the room type, sessions, live sharing, session links with back/forward and reload, the "Session not found" state, the abinest 0.2.0 requirement and the placeholder screenshot; verify no changeset remains in `.changeset/` and `package.json` and `plugin.json` stay at 0.1.0
 
 ## 8. Verification
 
