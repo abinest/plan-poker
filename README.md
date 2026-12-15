@@ -51,9 +51,9 @@ The plugins page describes the plugin with these items:
 | `description`           | one sentence on what the plugin does          | 200 characters                       |
 | `category`              | `project-management`                          | one                                  |
 | `icon.png`              | three face-down cards with the abinest logo   | PNG, 256 KiB                         |
-| `screenshots/`          | `placeholder.png`, from the plugin template   | 1 to 8 PNG or WebP files, 2 MiB each |
+| `screenshots/`          | `ss1.png` and `ss2.png`, the voting table     | 1 to 8 PNG or WebP files, 2 MiB each |
 
-The screenshot is a placeholder. Replace it with real screenshots before the plugin is listed in the registry. `pnpm run pack` fails if an item is missing or invalid, but it cannot tell a placeholder from the real thing.
+`pnpm run pack` fails if an item is missing or invalid.
 
 `pack` only checks the images; they are not in the archive. The registry copies `icon.png`, `screenshots/` and `CHANGELOG.md` from this repository at the tag of the newest stable release.
 

@@ -10,4 +10,3 @@ Initial release.
 - Sessions are stored on the server and shared live: everyone who can see a poker room sees the same sessions, and joins, items, votes and reveals appear without a reload. Nobody receives another member's card before reveal. Members are shown with their name and profile photo.
 - Each session has its own link, the room URL with `?session=<id>`. A reload keeps the open session, the browser's back and forward buttons move between the list and sessions, and a copied link opens the same session for any member who can see the room. A link to a session that does not exist in the room shows "Session not found" with a way back to the list.
 - The plugin requires abinest 0.2.0 or later. It applies its database migration when it starts.
-- The screenshot in the plugin listing is still a placeholder from the plugin template and must be replaced before the plugin is listed in the registry.
