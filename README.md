@@ -39,6 +39,24 @@ Bodies, responses and event shapes are in [`src/shared/poker-api.ts`](./src/shar
 
 New to plugins? Start with the [quickstart](https://abinest.github.io/docs/plugins/quickstart). The [manifest reference](https://abinest.github.io/docs/plugins/manifest) describes each `plugin.json` field.
 
+## Listing information
+
+The plugins page describes the plugin with these items:
+
+| Item                    | Value                                         | Limit                                |
+| ----------------------- | --------------------------------------------- | ------------------------------------ |
+| `name` in `plugin.json` | Planning Poker                                | 80 characters                        |
+| `description`           | one sentence on what the plugin does          | 200 characters                       |
+| `category`              | `project-management`                          | one                                  |
+| `icon.png`              | three face-down cards with the abinest logo   | PNG, 256 KiB                         |
+| `screenshots/`          | `placeholder.png`, from the plugin template   | 1 to 8 PNG or WebP files, 2 MiB each |
+
+The screenshot is a placeholder. Replace it with real screenshots before the plugin is listed in the registry. `pnpm run pack` fails if an item is missing or invalid, but it cannot tell a placeholder from the real thing.
+
+`pack` only checks the images; they are not in the archive. The registry copies `icon.png`, `screenshots/` and `CHANGELOG.md` from this repository at the tag of the newest stable release.
+
+Keep `engines.core` at `^0.2.0` or later: older hosts reject a manifest with these fields.
+
 ## Commands
 
 | Command                   | Description                                          |
@@ -67,6 +85,8 @@ pnpm install
 ```
 
 See [Packages](https://abinest.github.io/docs/reference/packages) for details.
+
+To work against a local abinest checkout instead of the published SDKs, a gitignored `.pnpmfile.cjs` can link `@abinest/cli`, `@abinest/plugin-sdk-panel` and `@abinest/plugin-sdk-server` to it. While it is in place, `pnpm install` writes `link:` paths and a `pnpmfileChecksum` into `pnpm-lock.yaml`, and CI's `pnpm install --frozen-lockfile` fails on them. Never commit that lockfile: move `.pnpmfile.cjs` aside and run `pnpm install` again before committing a lockfile change.
 
 ## Release
 

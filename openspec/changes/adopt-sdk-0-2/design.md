@@ -6,7 +6,7 @@ See proposal.md for why. Current state:
 
 - The code already uses the 0.2.0 APIs: `app.rooms.registerType`, `app.realtime.*`, `app.users.get`, the `PLUGIN` room kind, `ctx.me()`, `ctx.avatarUrl()` and `ctx.realtime.channel()`. The local `.pnpmfile.cjs` (gitignored) links `cli`, `plugin-sdk-panel` and `plugin-sdk-server` to the abitrack checkout. Since the `0.2.0` release commit, that checkout has changed only zod versions in those packages, so the published 0.2.0 matches what the code was built and tested against.
 - The committed `pnpm-lock.yaml` holds `link:/Users/...` specifiers and a `pnpmfileChecksum`. CI runs `pnpm install --frozen-lockfile` without the pnpmfile and stops with `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`.
-- `abinest pack` 0.2.0 (`checkListing`) requires `name`, `description`, a known `category`, an `engines.core` range that excludes hosts below 0.2.0, `icon.png` (PNG, at most 256 KiB) and 1 to 8 PNG or WebP files of at most 2 MiB each in `screenshots/`. `abinest build` and `abinest watch` do not check these. CI runs `pack` as its last step.
+- `abinest pack` 0.2.0 (`checkListing`) requires `name`, `description`, a known `category`, an `engines.core` range that excludes hosts below 0.2.0, `icon.png` (PNG, at most 256 KiB) and 1 to 8 PNG or WebP files of at most 2 MiB each in `screenshots/`. `abinest build` and `abinest watch` do not check these. CI runs `pack` as its last step. `pack` only checks the images and does not put them in the archive: the registry takes the icon and screenshots from the plugin's repository into `listing/<pluginId>/`, and the host serves them from there.
 - `PokerRoom.vue` keeps the shown screen in a local `view` ref and resets it to the list when `roomId` changes. The host (`PluginRoomBody.vue`) mounts the renderer keyed by room and passes `{ roomId, roomType, archived, query }`. `query` changes in place without remounting. `PokerRoom` does not declare `query`, so Vue sets it on the root `<div>` as a fallthrough attribute.
 - `ctx.navigation.openRoom(roomId, { query, replace })` replaces the room's whole query and pushes a history entry unless `replace` is set. The host keeps keys that match `^[a-z][a-z0-9-]{0,31}$` with values of at most 256 characters.
 - `GET /session` answers `404` with the plugin code `SESSION_NOT_FOUND` when the session does not exist or belongs to another room (`inRoom` in `session-actions.ts`). An empty `sessionId` is a `422 INVALID_REQUEST`. The panel sees these as a `PluginApiError` with `status` and `pluginCode`.
@@ -25,7 +25,7 @@ See proposal.md for why. Current state:
 
 - A "copy link" button. The browser's address bar is the link for now.
 - Links to an item inside a session.
-- Real listing images. The placeholders ship until someone makes the real ones.
+- Real screenshots. The template's placeholder ships until someone takes them.
 - Any server, route, channel or storage change.
 
 ## Decisions
@@ -82,7 +82,8 @@ The `watch(() => props.roomId)` keeps entering the room and opening the `room` c
 - `category`: `project-management`.
 - `engines.core` and `engines.sdk`: `^0.2.0`.
 - `persona.name` stays "Plan Poker". It is the plugin's chat identity, not its listing.
-- `icon.png` and `screenshots/placeholder.png` are copied from `plugin-template` as they are.
+- `icon.png` is the plugin's own icon, 512 by 512: three face-down cards in the abinest slate and white, fanned out with the middle one raised, each with the abinest logo on its back.
+- `screenshots/placeholder.png` is copied from `plugin-template` as it is.
 
 ### Dependencies and lockfile
 
@@ -91,7 +92,7 @@ All five `@abinest/*` packages go to `^0.2.0`. `eslint-config` and `tsconfig` 0.
 ## Risks / Trade-offs
 
 - [The published 0.2.0 differs from the linked checkout] → Since the release commit, the checkout changed only zod in those packages. Typecheck, tests and build run against the registry install before anything else changes.
-- [A placeholder screenshot reaches the registry] → The README and the changeset note that the images are placeholders, and the plugin is not listed in the registry until they are replaced.
+- [A placeholder screenshot reaches the registry] → The README and the changeset note that the screenshot is a placeholder, and the plugin is not listed in the registry until it is replaced.
 - [Older hosts refuse the new release] → Intended. The plugin needs 0.2.0 for plugin rooms and channels, and a 0.1.0 host could not run it anyway.
 - [Navigation is more history entries than before] → Each step is a user action, the same as following links in the host. Back and forward behave as expected.
 - [A session deleted while someone views it] → Sessions are not deleted today. If they ever are, a reload after `session.changed` lands on the not-found state, which is the right outcome.

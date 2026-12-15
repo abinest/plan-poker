@@ -8,18 +8,18 @@
 
 - [x] 2.1 In `package.json`, set `@abinest/plugin-sdk-server`, `@abinest/plugin-sdk-panel`, `@abinest/cli`, `@abinest/eslint-config` and `@abinest/tsconfig` to `^0.2.0`; verify `grep '"@abinest/' package.json` shows `^0.2.0` for all five
 - [x] 2.2 Move the local `.pnpmfile.cjs` out of the project, run `pnpm install` to regenerate `pnpm-lock.yaml` against the registry, then put the pnpmfile back (design.md, Dependencies and lockfile); verify the lockfile has no `link:` specifier and no `pnpmfileChecksum`, and that `pnpm install --frozen-lockfile` with the pnpmfile moved aside succeeds
-- [ ] 2.3 With the registry install, verify `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass before any code change
+- [x] 2.3 With the registry install, verify `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass before any code change
 
 ## 3. Manifest and listing
 
-- [ ] 3.1 In `plugin.json`, add `name`, `description` and `category` as design.md (Manifest and listing) gives them, and set `engines.core` and `engines.sdk` to `^0.2.0`; verify the description is at most 200 characters and `persona` is unchanged
-- [ ] 3.2 Copy `icon.png` and `screenshots/placeholder.png` from `../plugin-template` as placeholders; verify `pnpm build && pnpm exec abinest pack --out out` succeeds and the archive lists `icon.png` and `screenshots/placeholder.png`
-- [ ] 3.3 In `README.md`, add a "Listing information" section: the manifest fields, `icon.png` and `screenshots/` with their limits, a note that both images are placeholders to replace before listing in the registry, and that `engines.core` stays at `^0.2.0` or later; in Setup, add that a lockfile written while `.pnpmfile.cjs` links the SDKs must not be committed; verify the section matches `plugin.json` and the files in the repository
+- [x] 3.1 In `plugin.json`, add `name`, `description` and `category` as design.md (Manifest and listing) gives them, and set `engines.core` and `engines.sdk` to `^0.2.0`; verify the description is at most 200 characters and `persona` is unchanged
+- [x] 3.2 Add the plugin's own `icon.png` (design.md, Manifest and listing) and copy `screenshots/placeholder.png` from `../plugin-template` as a placeholder; verify `pnpm build && pnpm exec abinest pack --out out` succeeds, which checks both images
+- [x] 3.3 In `README.md`, add a "Listing information" section: the manifest fields, `icon.png` and `screenshots/` with their limits, a note that the screenshot is a placeholder to replace before listing in the registry and that the registry takes the images from the repository, not from the archive, and that `engines.core` stays at `^0.2.0` or later; in Setup, add that a lockfile written while `.pnpmfile.cjs` links the SDKs must not be committed; verify the section matches `plugin.json` and the files in the repository
 
 ## 4. Pure link helpers
 
-- [ ] 4.1 Add `src/panel/store/room-link.ts` with no imports, exporting the query key `session`, `sessionFromQuery(query)` (a non-empty `session` value, else `null`), `sessionQuery(sessionId | null)` (the whole query for `openRoom`), and `isSessionMissing(error: unknown)` (true only for `status === 404` with `pluginCode === "SESSION_NOT_FOUND"`), as in design.md (Pure helpers live in a Vue-free panel module)
-- [ ] 4.2 Add `test/room-link.spec.ts` covering: no query, empty value and an id for `sessionFromQuery`; unknown keys ignored; `sessionQuery` for an id and for `null`; `isSessionMissing` for `SESSION_NOT_FOUND` 404, `ROOM_NOT_POKER` 404, a 500, a network `Error` and a non-object; verify `pnpm test` and `pnpm typecheck` pass
+- [x] 4.1 Add `src/panel/store/room-link.ts` with no imports, exporting the query key `session`, `sessionFromQuery(query)` (a non-empty `session` value, else `null`), `sessionQuery(sessionId | null)` (the whole query for `openRoom`), and `isSessionMissing(error: unknown)` (true only for `status === 404` with `pluginCode === "SESSION_NOT_FOUND"`), as in design.md (Pure helpers live in a Vue-free panel module)
+- [x] 4.2 Add `test/room-link.spec.ts` covering: no query, empty value and an id for `sessionFromQuery`; unknown keys ignored; `sessionQuery` for an id and for `null`; `isSessionMissing` for `SESSION_NOT_FOUND` 404, `ROOM_NOT_POKER` 404, a 500, a network `Error` and a non-object; verify `pnpm test` and `pnpm typecheck` pass
 
 ## 5. Not-found state in the store and session screen
 
@@ -35,7 +35,7 @@
 
 ## 7. Changeset
 
-- [ ] 7.1 Add `.changeset/adopt-sdk-0-2.md` with a `minor` bump for `plan-poker`: requires abinest 0.2.0 or later, adds the plugins-page listing (placeholder images), session links with back/forward and reload, and the "Session not found" state; verify `pnpm changeset status` lists it
+- [ ] 7.1 Add `.changeset/adopt-sdk-0-2.md` with a `minor` bump for `plan-poker`: requires abinest 0.2.0 or later, adds the plugins-page listing (own icon, placeholder screenshot), session links with back/forward and reload, and the "Session not found" state; verify `pnpm changeset status` lists it
 
 ## 8. Verification
 

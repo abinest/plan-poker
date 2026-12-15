@@ -1,9 +1,12 @@
 {
   "id": "plan-poker",
   "version": "0.1.0",
+  "name": "Planning Poker",
+  "description": "Estimate work together in Planning poker rooms: everyone picks a card, the cards turn over at once and the moderator saves the estimate.",
+  "category": "project-management",
   "engines": {
-    "core": "^0.1.0",
-    "sdk": "^0.1.0"
+    "core": "^0.2.0",
+    "sdk": "^0.2.0"
   },
   "persona": {
     "name": "Plan Poker"
