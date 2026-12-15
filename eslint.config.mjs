@@ -16,6 +16,7 @@ export default tseslint.config(
       "prisma.config.ts",
       "test/**/*.spec.ts",
       "scripts/**",
+      ".pnpmfile.cjs",
     ],
   },
   ...base,

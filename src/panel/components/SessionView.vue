@@ -9,6 +9,7 @@ import { injectRoomStore } from "../store/room-store";
 
 import LoadState from "./LoadState.vue";
 import SessionBoard from "./SessionBoard.vue";
+import SessionNotFound from "./SessionNotFound.vue";
 
 import type { SessionEvent, SessionEventName } from "../../shared/poker-api";
 
@@ -67,6 +68,7 @@ onBeforeUnmount(() => store.closeSession(props.sessionId));
       :data="store.session.value.view"
       :archived="archived"
     />
+    <SessionNotFound v-else-if="store.session.value?.status === 'not-found'" @back="emit('back')" />
     <LoadState
       v-else
       :failed="store.session.value?.status === 'error'"

@@ -10,6 +10,8 @@ import { type InjectionKey, type Ref, inject, provide, shallowRef } from "vue";
 import { applyPatch, decideUpdate } from "../../shared/poker-sync";
 import { type en } from "../i18n";
 
+import { isSessionMissing } from "./room-link";
+
 import type {
   MemberProfile,
   RouteBodies,
@@ -23,6 +25,8 @@ import type {
 import type { Deck } from "../../shared/poker-model";
 
 export type LoadStatus = "loading" | "ready" | "error";
+/** A session also may not exist in the room, as a link to it can name any id. */
+export type SessionStatus = LoadStatus | "not-found";
 
 export interface ListState {
   status: LoadStatus;
@@ -33,7 +37,7 @@ export interface ListState {
 
 export interface SessionState {
   id: string;
-  status: LoadStatus;
+  status: SessionStatus;
   /** Null until the first load answers. */
   view: SessionView | null;
 }
@@ -147,8 +151,13 @@ export function useRoomStore(): RoomStore {
         show(target, await api.get<SessionView>("/session", query));
       } catch (error) {
         console.warn("[plan-poker] loading the session failed", error);
-        if (target === open && session.value && !session.value.view) {
-          session.value = { ...session.value, status: "error" };
+        if (target === open && session.value) {
+          if (isSessionMissing(error)) {
+            // The session is gone, so what was shown of it must not stay.
+            session.value = { id: target.id, status: "not-found", view: null };
+          } else if (!session.value.view) {
+            session.value = { ...session.value, status: "error" };
+          }
         }
       }
     } while (target === open && answered !== target.asked);

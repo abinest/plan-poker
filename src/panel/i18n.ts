@@ -65,6 +65,7 @@ export const en = {
   },
   session: {
     back: "Back to sessions",
+    notFound: "Session not found",
     moderator: "Moderator: {name}",
     completed: "Completed",
     join: "Join",
@@ -228,6 +229,7 @@ export const tr: typeof en = {
   },
   session: {
     back: "Oturumlara dön",
+    notFound: "Oturum bulunamadı",
     moderator: "Moderatör: {name}",
     completed: "Tamamlandı",
     join: "Katıl",

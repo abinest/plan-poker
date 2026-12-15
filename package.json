@@ -26,8 +26,8 @@
     "db:generate": "prisma generate --config prisma.config.ts"
   },
   "dependencies": {
-    "@abinest/plugin-sdk-panel": "^0.1.0",
-    "@abinest/plugin-sdk-server": "^0.1.0",
+    "@abinest/plugin-sdk-panel": "^0.2.0",
+    "@abinest/plugin-sdk-server": "^0.2.0",
     "@lucide/vue": "^1.52.0",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
@@ -37,9 +37,9 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@abinest/cli": "^0.1.0",
-    "@abinest/eslint-config": "^0.1.0",
-    "@abinest/tsconfig": "^0.1.0",
+    "@abinest/cli": "^0.2.0",
+    "@abinest/eslint-config": "^0.2.0",
+    "@abinest/tsconfig": "^0.2.0",
     "@changesets/cli": "^2.31.1",
     "@types/node": "^24.19.1",
     "eslint": "^10.7.0",
